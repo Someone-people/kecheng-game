@@ -1414,7 +1414,10 @@ var DEC = {
         knowledge: "真兼职不会催你抢名额。\"限时限量\"是用来掐掉你思考时间的。" },
       check: { tag: "smart", trust: 5, label: "点开公司名查资质", clue: "公司查无登记主体",
         result: "你点开\"杭州星灿网络科技有限公司\"，在企业信用系统里查——查无此主体。\n再回 App，发现它连应用商店都搜不到，是从一个二维码装的。",
-        knowledge: "垫付前只查两件事：公司是否真实登记、App 是否在官方商店上架。" }
+        knowledge: "垫付前只查两件事：公司是否真实登记、App 是否在官方商店上架。" },
+      refuse: { tag: "smart", trust: 12, label: "不垫付，退出群聊并拉黑", clue: "识破刷单返利",
+        result: "你没付钱，直接退群、拉黑，把这个 App 删掉。\n群里很快又换了个新面孔拉人，但这一次，你不在名单里。\n所有\"垫付本金、做完返佣\"的兼职，本质都是拿你的钱去赌后面还有人垫。",
+        knowledge: "刷单返利是发案量第一的电诈类型。判断标准只有一句：凡是让你先出钱的\"工作\"，都不是工作。" }
     }
   },
   d2: {
@@ -1650,12 +1653,15 @@ function renderFeed(){
         '<div class="amount">300<small>元垫付</small></div>' +
         '<div class="sub">完成一单浏览任务，立即返还本金 + 佣金 40 元</div>' +
         '<div class="line"></div>' +
-        '<div class="co pressable" data-act="w1-check"><span>杭州星灿网络科技有限公司</span><span class="arrow">查资质 ›</span></div>' +
+        '<div class="co pressable' + (S.flags.d1checked ? ' checked' : '') + '" data-act="w1-check"><span>杭州星灿网络科技有限公司</span><span class="arrow">' + (S.flags.d1checked ? '查无此主体 ›' : '查资质 ›') + '</span></div>' +
         '<div class="btnrow">' +
           '<button class="btn-main pressable" data-act="w1-pay">立即垫付 300 元</button>' +
         '</div>' +
         '<div class="btnrow" style="margin-top:8px">' +
           '<button class="btn-sub pressable" style="flex:1" data-act="w1-later">能不能先做后付？</button>' +
+        '</div>' +
+        '<div class="btnrow" style="margin-top:8px">' +
+          '<button class="btn-sub pressable" style="flex:1;background:rgba(52,199,89,.16);border-color:rgba(52,199,89,.45);color:#34c759" data-act="w1-refuse">不垫付，退出群聊并拉黑</button>' +
         '</div>' +
         '<div class="urgent"><span>群主提醒</span><span class="cd" id="cd1">02:00</span><span>内不付款，名额顺延</span></div>' +
       '</div>';
@@ -1674,9 +1680,12 @@ function renderFeed(){
           '<div class="pnm">琳琳妈 · 群主</div><span class="chip" style="background:rgba(255,59,48,.18);color:#ff8080;border-color:rgba(255,59,48,.4)">限时</span></div>' +
         '<div class="ptx">"恭喜你通过新人考核！<em>三单连做</em>专项开放：投入 2000，返 2600，做完这一轮你今天就自由了。"</div>' +
         '<div class="amount" style="color:#ffd60a">2600<small>元返还</small></div>' +
-        '<div class="sub">红包已经发到你手上，拖到对应位置即可</div>' +
+        '<div class="sub">红包已经发到你手上，拖到对应位置即可（也可用下方按钮）</div>' +
         '<div class="btnrow" style="margin-top:10px">' +
           '<button class="btn-sub pressable" style="flex:1" data-act="w1-demand">先把上一单佣金结给我</button>' +
+        '</div>' +
+        '<div class="btnrow" style="margin-top:8px">' +
+          '<button class="btn-sub pressable" style="flex:1;background:rgba(52,199,89,.16);border-color:rgba(52,199,89,.45);color:#34c759" data-act="w1-trash">不给钱：把红包扔掉</button>' +
         '</div>' +
       '</div>';
   }
@@ -2253,13 +2262,39 @@ function handleAction(act, el, info){
   /* 第一关 */
   if (act === "w1-check"){
     if (S.done.d1) return;
+    if (S.flags.d1checked){ toast("已经查过：企业信用系统查无此主体", { kind: "info" }); return; }
     var r = take("d1", "check");
-    S.clues.push("公司查无登记主体");
+    S.flags.d1checked = true;
     var co = el.closest ? el.closest(".co") : el;
-    if (co) co.classList.add("checked");
+    if (co){
+      co.classList.add("checked");
+      var ar = co.querySelector(".arrow");
+      if (ar) ar.textContent = "查无此主体 ›";
+    }
     sfx("tick"); buzz(8);
-    toast(r.c.clue + " · 已加入线索", { kind: "good" });
-    updateHUD();
+    feedbackStage(r, function(){ renderFeed(); });
+    return;
+  }
+  if (act === "w1-refuse"){
+    if (S.done.d1) return;
+    var rR = take("d1", "refuse");
+    S.done.d1 = true;
+    S.done.d2 = true;                 /* 已识破，不再进入"三单连做"红包诱惑 */
+    S.flags.d1refused = true;
+    sfx("success"); buzz([16, 40, 16]);
+    feedbackStage(rR, function(){
+      transition("第一关 · 已通过", "刷单返利", "你退出了群，删掉了 App。\n佣金的钱，一分没投。", function(){ goW2(); });
+    });
+    return;
+  }
+  if (act === "w1-trash"){
+    if (S.done.d2) return;
+    var rt1 = take("d2", "trash");
+    S.done.d2 = true;
+    S.flags.d2trash = true;
+    burstAt(el, { n: 16, colors: ["#34c759", "#fff", "#a7f3d0"] });
+    sfx("success"); buzz(16);
+    feedbackStage(rt1, function(){ goW2(); });
     return;
   }
   if (act === "w1-pay" || act === "w1-later"){
@@ -2281,7 +2316,7 @@ function handleAction(act, el, info){
     });
     return;
   }
-  if (act === "w1-demand"){ toast("系统：提现需满 500 元方可发起", { kind: "warn" }); return; }
+  if (act === "w1-demand"){ toast("系统：提现需满 500 元方可发起 · 这个红包不能领，把它扔掉", { kind: "warn", dur: 2600 }); return; }
 
   /* 红包拖拽结果 */
   if (act === "drop:claim"){
