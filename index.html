@@ -148,6 +148,9 @@ body{
 }
 .wx-nav .bk{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;color:#007aff;display:flex;align-items:center;gap:1px;padding:6px;}
 .wx-nav .rt{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:19px;color:#111;opacity:.55;letter-spacing:1px;}
+.wx-nav .bk .wxbk{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+  padding:0 5px;margin-left:2px;border-radius:9px;background:#fa5151;color:#fff;font-size:11px;font-weight:600;
+  line-height:1;letter-spacing:0;}
 .wx-tabs{flex:none;display:flex;background:#f7f7f8;border-bottom:.5px solid var(--line);}
 .wx-tabs div{flex:1;text-align:center;font-size:12.5px;padding:7px 0 8px;color:#8e8e93;position:relative;}
 .wx-tabs div.on{color:#07c160;font-weight:600;}
@@ -697,7 +700,7 @@ body{
 .cb:active .cg.red,.cb.pressed .cg.red{background:#d92b21;}
 .cl{font-size:10.5px;color:rgba(255,255,255,.66);letter-spacing:.3px;}
 
-/* ------- 来电（滑动接听） ------- */
+/* ------- 来电（按钮接听） ------- */
 .incoming-full{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow:hidden;color:#fff;}
 .ifbg{position:absolute;inset:0;background:
   radial-gradient(circle at 50% 22%,rgba(90,200,250,.28),transparent 58%),
@@ -727,6 +730,19 @@ body{
 .slknob{position:absolute;left:4px;top:4px;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:20px;color:#04240f;background:#34c759;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:2;}
 .slhint{position:relative;margin:13px 0 calc(30px + var(--safe));font-size:10.5px;color:rgba(255,255,255,.34);letter-spacing:.4px;}
+/* 来电按钮（替代滑动接听） */
+.incbts{position:relative;display:flex;gap:14px;width:100%;max-width:330px;justify-content:center;
+  padding:0 6px;margin:18px 0 0;}
+.incbts .incb{flex:1;max-width:150px;padding:16px 0;border-radius:16px;text-align:center;
+  font-size:15px;font-weight:600;color:#fff;letter-spacing:.5px;}
+.incbts .incb.acc{background:#34c759;box-shadow:0 10px 24px rgba(52,199,89,.35);}
+.incbts .incb.rej{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+.incbts .incb:active{transform:scale(.97);}
+.rbtn2{display:flex;gap:14px;width:100%;max-width:330px;padding:0 4px;margin-top:auto;}
+.rbtn2 .rb{flex:1;padding:16px 0;border-radius:16px;text-align:center;font-size:15px;font-weight:600;color:#fff;}
+.rbtn2 .rb.acc{background:#34c759;box-shadow:0 10px 24px rgba(52,199,89,.35);}
+.rbtn2 .rb.rej{background:#ff3b30;box-shadow:0 10px 24px rgba(224,27,36,.3);}
+.rbtn2 .rb:active{transform:scale(.97);}
 
 /* 微信内的来电条 */
 .incoming{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:15px;
@@ -873,6 +889,508 @@ body{
 .feed-app .packet{bottom:170px;}
 
 </style>
+<style>
+
+/* ============ v4 原生交互层（无选择题按钮） ============ */
+.home .hicon .delx{
+  position:absolute;top:-6px;left:-6px;width:19px;height:19px;border-radius:50%;
+  background:#e9e9ee;color:#1c1c1e;font-size:14px;line-height:18px;text-align:center;z-index:7;
+  box-shadow:0 1px 3px rgba(0,0,0,.45);font-weight:600;
+}
+.jiggle .hicon{animation:v4jig .3s infinite alternate ease-in-out;}
+@keyframes v4jig{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+.jiggle .hicon .lbl{opacity:.7;}
+.v4done{position:absolute;top:calc(9px + var(--safe));right:12px;z-index:70;padding:6px 15px;border-radius:16px;
+  background:rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);}
+
+/* 软键盘 */
+.v4kb{flex:none;background:#d1d3d9;padding:5px 4px calc(6px + var(--safe));display:flex;flex-direction:column;gap:5px;
+  z-index:64;box-shadow:0 -6px 18px rgba(0,0,0,.16);animation:kbUp .2s ease both;}
+@keyframes kbUp{from{transform:translateY(20px);opacity:.4}to{transform:none;opacity:1}}
+.v4kb .pred{display:flex;gap:4px;padding:1px 1px 3px;}
+.v4kb .pred .pd{flex:1 1 0;min-width:0;background:#fff;border-radius:6px;padding:5px 3px;font-size:11px;color:#1c1c1e;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 0 rgba(0,0,0,.16);}
+.v4kb .pred .pd:active{background:#e6ecff;}
+.v4kb .krow{display:flex;gap:4px;justify-content:center;}
+.v4kb .k{flex:1 1 0;min-width:0;max-width:42px;height:35px;border-radius:5px;background:#fff;display:flex;
+  align-items:center;justify-content:center;font-size:15px;color:#111;box-shadow:0 1px 0 rgba(0,0,0,.26);}
+.v4kb .k.fn{background:#adb2bb;font-size:12px;color:#111;}
+.v4kb .k.go{background:#07c160;color:#fff;font-size:13px;max-width:none;flex:2 1 0;font-weight:600;}
+.v4kb .k.wide{max-width:none;flex:1.7 1 0;font-size:11.5px;background:#adb2bb;}
+
+/* 输入条 */
+.v4input{flex:none;display:flex;align-items:center;gap:7px;padding:7px 9px calc(8px + var(--safe));
+  background:#f7f7f7;border-top:.5px solid var(--line);}
+.v4input .box{flex:1;min-width:0;height:34px;border-radius:6px;background:#fff;border:.5px solid #d8d8dc;
+  display:flex;align-items:center;padding:0 9px;font-size:13.5px;color:#111;overflow:hidden;}
+.v4input .box .ph{color:#b6b6ba;}
+.v4input .box .cursor{width:1.5px;height:15px;background:#0a84ff;margin-left:1px;animation:v4blink 1s steps(1) infinite;}
+@keyframes v4blink{50%{opacity:0}}
+.v4input .snd{flex:none;padding:0 12px;height:32px;border-radius:6px;background:#07c160;color:#fff;font-size:13px;
+  display:flex;align-items:center;font-weight:600;}
+.v4input .snd.dim{background:#cfe9d8;color:#f2fff7;}
+
+/* 通用页面容器（表单类） */
+.v4page{position:absolute;inset:0;display:flex;flex-direction:column;background:#f2f2f7;}
+.v4page .pbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;}
+.v4page .pnav{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 9px;background:#f9f9fb;
+  border-bottom:.5px solid var(--line);}
+.v4page .pnav .pt{flex:1;text-align:center;font-size:15px;font-weight:600;color:#111;}
+.v4cell{background:#fff;border-radius:12px;padding:11px 13px;margin-bottom:9px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+.v4cell .ck{font-size:11.5px;color:#8e8e93;margin-bottom:5px;}
+.v4cell .cv{font-size:14px;color:#111;word-break:break-all;min-height:19px;}
+.v4cell .cv .ph{color:#c0c0c6;}
+.v4field{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:#111;}
+.v4field .fl{flex:none;width:78px;color:#3c3c43;font-size:13.5px;}
+.v4field .fv{flex:1;min-width:0;text-align:right;color:#111;}
+.v4field .fv.ph{color:#c0c0c6;text-align:right;}
+
+/* 内置浏览器 */
+.v4browser{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;}
+.v4browser .baddr{flex:none;display:flex;align-items:center;gap:7px;padding:7px 9px;background:#f1f1f4;
+  border-bottom:.5px solid var(--line);}
+.v4browser .burl{flex:1;min-width:0;background:#fff;border-radius:8px;padding:5px 9px;font-size:11px;color:#3a3a3c;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;}
+.v4browser .burl .bad{color:#c1121f;background:#ffe4e6;border-radius:3px;padding:0 2px;}
+.v4browser .burl .proto{color:#b45309;}
+.v4browser .bico{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:13px;color:#3a3a3c;background:#e3e3e8;}
+.v4browser .bnotice{flex:none;background:#fff7ed;border-bottom:.5px solid #fed7aa;color:#9a3412;
+  font-size:11px;line-height:1.5;padding:6px 11px;}
+.v4form{padding:12px;background:#fff;}
+.v4form .fh{font-size:15px;font-weight:700;color:#111;margin-bottom:3px;}
+.v4form .fs{font-size:11.5px;color:#8e8e93;margin-bottom:11px;}
+.v4form .frow{display:flex;align-items:center;gap:9px;border:.5px solid #dcdce2;border-radius:10px;
+  padding:9px 11px;margin-bottom:9px;background:#fff;}
+.v4form .frow .fk{flex:none;font-size:12.5px;color:#6b7280;width:64px;}
+.v4form .frow .fv{flex:1;min-width:0;font-size:14px;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.v4form .frow .fv.ph{color:#c7c7cc;}
+.v4form .fbtn{background:#e11d48;color:#fff;text-align:center;padding:12px;border-radius:11px;font-size:15px;font-weight:600;}
+.v4form .ftip{font-size:10.5px;color:#a1a1aa;text-align:center;margin-top:9px;line-height:1.55;}
+
+/* 系统权限弹窗 */
+.v4perm{width:100%;max-width:286px;background:rgba(250,250,252,.97);border-radius:16px;overflow:hidden;
+  text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.5);animation:popIn .3s cubic-bezier(.2,1.3,.4,1) both;}
+.v4perm .pt{padding:19px 18px 14px;font-size:15px;font-weight:600;color:#111;line-height:1.45;}
+.v4perm .pd{font-size:12px;color:#6b7280;line-height:1.65;margin-top:9px;padding:0 18px 15px;}
+.v4perm .prow{display:flex;border-top:.5px solid rgba(60,60,67,.18);}
+.v4perm .pbtn{flex:1;padding:13px;font-size:16px;color:#007aff;}
+.v4perm .pbtn.deny{font-weight:600;}
+.v4perm .pbtn.allow{color:#ff3b30;border-left:.5px solid rgba(60,60,67,.18);font-weight:600;}
+
+/* 屏幕共享状态 */
+.v4sharebar{position:absolute;left:0;right:0;top:0;z-index:118;background:#c81e1e;color:#fff;
+  display:flex;align-items:center;gap:8px;padding:calc(6px + var(--safe)) 12px 7px;font-size:11.5px;
+  animation:v4sdown .3s ease both;}
+@keyframes v4sdown{from{transform:translateY(-100%)}to{transform:none}}
+.v4sharebar .dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:v4blink 1.2s infinite;}
+.v4sharebar .sbtn{margin-left:auto;background:#fff;color:#c81e1e;font-size:11.5px;font-weight:700;
+  padding:4px 10px;border-radius:12px;}
+
+/* 号码盘 */
+.v4dial{position:absolute;inset:0;display:flex;flex-direction:column;background:#0b0b10;color:#fff;}
+.v4dial .dhead{flex:none;text-align:center;padding:14px 16px 8px;}
+.v4dial .dhead .dn{font-size:28px;font-weight:300;letter-spacing:2px;font-variant-numeric:tabular-nums;
+  min-height:36px;word-break:break-all;}
+.v4dial .dhead .dc{font-size:11.5px;color:#8e8e93;margin-top:4px;}
+.v4dial .dpad{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;
+  padding:6px 26px;align-content:center;}
+.v4dial .dk{aspect-ratio:1/1;max-height:62px;border-radius:50%;background:rgba(255,255,255,.12);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:400;}
+.v4dial .dk:active,.v4dial .dk.pressed{background:rgba(255,255,255,.3);}
+.v4dial .dk .sub{font-size:8px;letter-spacing:1.5px;color:#9aa4b2;margin-top:1px;}
+.v4dial .dfoot{flex:none;display:flex;align-items:center;justify-content:center;gap:30px;
+  padding:8px 0 calc(14px + var(--safe));}
+.v4dial .ddel{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:17px;color:#c7c7cc;}
+
+/* 通话记录 / 联系人 */
+.v4list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px;}
+.v4row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:11px 12px;margin-bottom:8px;
+  box-shadow:0 1px 2px rgba(0,0,0,.05);}
+.v4row .rav{width:36px;height:36px;border-radius:50%;background:linear-gradient(150deg,#4facfe,#2b6cf6);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;flex:none;}
+.v4row .rav.miss{background:linear-gradient(150deg,#ff8a80,#e11d48);}
+.v4row .rb{flex:1;min-width:0;}
+.v4row .rn{font-size:14px;color:#111;font-weight:500;}
+.v4row .rs{font-size:11px;color:#8e8e93;margin-top:2px;}
+.v4row .ract{flex:none;font-size:12px;color:#0a84ff;padding:5px 9px;border-radius:14px;background:#eef4ff;}
+
+/* 金额键盘 */
+.v4amt{position:absolute;inset:0;display:flex;flex-direction:column;background:#f2f2f7;}
+.v4amt .ahead{flex:none;padding:14px 16px 10px;text-align:center;}
+.v4amt .ahead .al{font-size:11.5px;color:#8e8e93;letter-spacing:1px;}
+.v4amt .ahead .av{font-size:40px;font-weight:300;color:#111;letter-spacing:-1px;font-variant-numeric:tabular-nums;
+  margin-top:3px;}
+.v4amt .payee{flex:none;margin:0 16px 8px;background:#fff;border-radius:12px;padding:10px 13px;font-size:12.5px;
+  color:#3c3c43;display:flex;justify-content:space-between;align-items:center;}
+
+/* 通知中心 / 控制中心 */
+.v4nc{position:absolute;left:0;right:0;top:0;z-index:140;background:rgba(22,22,26,.9);backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);padding:calc(12px + var(--safe)) 12px 14px;border-radius:0 0 26px 26px;
+  transform:translateY(-102%);transition:transform .28s cubic-bezier(.22,1,.36,1);color:#fff;}
+.v4nc.on{transform:none;}
+.v4nc .nch{font-size:11px;color:#9aa4b2;letter-spacing:1px;margin-bottom:9px;display:flex;justify-content:space-between;}
+.v4nc .ncc{background:rgba(255,255,255,.12);border-radius:15px;padding:10px 12px;margin-bottom:8px;}
+.v4nc .ncc .ncn{font-size:12.5px;font-weight:600;}
+.v4nc .ncc .ncb{font-size:11.5px;color:#d3d8e0;line-height:1.5;margin-top:3px;}
+.v4nc .ncc .nct{font-size:10px;color:#8e8e93;margin-top:4px;}
+.v4cc{position:absolute;left:0;right:0;bottom:0;z-index:140;background:rgba(22,22,26,.9);backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);padding:14px 14px calc(16px + var(--safe));border-radius:26px 26px 0 0;
+  transform:translateY(102%);transition:transform .28s cubic-bezier(.22,1,.36,1);color:#fff;}
+.v4cc.on{transform:none;}
+.v4cc .ccg{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:11px;}
+.v4cc .cct{aspect-ratio:1/1;border-radius:50%;background:rgba(255,255,255,.14);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;font-size:16px;gap:2px;}
+.v4cc .cct .cl{font-size:8.5px;color:#c7cbd6;}
+.v4cc .cct.off{background:rgba(255,255,255,.06);color:#7c8494;}
+.v4cc .cct.on{background:#0a84ff;}
+.v4cc .ccsc{font-size:11px;color:#9aa4b2;text-align:center;}
+
+/* 文本放大 */
+.zoomtext{font-size:1.3em !important;line-height:1.72 !important;}
+
+/* 提示条（红包场景） */
+.v4scrim{position:absolute;inset:0;z-index:54;background:rgba(0,0,0,.66);animation:maskIn .2s ease both;}
+.v4pkhint{position:absolute;left:0;right:0;top:calc(140px + var(--safe));z-index:62;text-align:center;color:#fff;
+  font-size:12px;line-height:1.6;padding:0 20px;text-shadow:0 1px 6px rgba(0,0,0,.6);}
+.v4pkhint b{color:#ffd60a;}
+
+/* 小额：群公告卡 */
+.w1card{background:#fff;border-radius:12px;padding:11px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.w1card .wt{font-size:13.5px;font-weight:600;color:#111;margin-bottom:6px;}
+.w1card .wl{font-size:12px;color:#3c3c43;line-height:1.7;}
+.w1card .co{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;
+  border-radius:9px;background:#f4f6fb;}
+.w1card .co .cn{font-size:12.5px;color:#1d4ed8;}
+.w1card .co .arrow{font-size:11px;color:#8e8e93;}
+.w1card .co.checked{background:#ecfdf5;}
+.w1card .co.checked .arrow{color:#059669;}
+.w1card .pay{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:9px;background:#ff3b30;
+  color:#fff;font-size:14px;font-weight:600;padding:10px;border-radius:10px;}
+.w1card .pay.dim{background:#ffd1cd;color:#fff;}
+
+/* 系统来电页（v4） */
+.v4ring{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  padding:46px 22px calc(26px + var(--safe));color:#fff;overflow:hidden;
+  background:linear-gradient(180deg,#1b2430 0%,#0b1018 62%,#05070a 100%);}
+.v4ring .rt{font-size:12px;color:#9aa4b2;letter-spacing:2px;}
+.v4ring .rav2{width:104px;height:104px;border-radius:50%;margin:34px auto 0;display:flex;align-items:center;
+  justify-content:center;font-size:34px;color:#fff;background:linear-gradient(150deg,#4facfe,#2b6cf6);
+  box-shadow:0 0 0 1px rgba(255,255,255,.18),0 18px 44px rgba(0,0,0,.55);}
+.v4ring .rnm{font-size:25px;font-weight:300;letter-spacing:2px;margin-top:20px;}
+.v4ring .rsub{font-size:12px;color:#9aa4b2;margin-top:7px;letter-spacing:1px;}
+.v4ring .rslide{position:relative;width:100%;max-width:330px;height:62px;border-radius:31px;margin-top:auto;
+  background:rgba(255,255,255,.1);border:.5px solid rgba(255,255,255,.16);overflow:hidden;display:flex;
+  align-items:center;padding:0 6px;touch-action:none;margin-bottom:12px;}
+.v4ring .rslide .rk{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:20px;color:#fff;z-index:2;}
+.v4ring .rslide.acc .rk{background:linear-gradient(160deg,#5fe07a,#1fbf4a);box-shadow:0 8px 20px rgba(31,191,74,.45);}
+.v4ring .rslide.dec .rk{background:linear-gradient(160deg,#ff6b6b,#d92d20);box-shadow:0 8px 20px rgba(217,45,32,.45);}
+.v4ring .rslide .rtx{position:absolute;left:0;right:0;text-align:center;font-size:12.5px;color:rgba(255,255,255,.6);
+  letter-spacing:2px;z-index:1;}
+.v4ring .rtip{font-size:11px;color:#8e8e93;margin-bottom:6px;text-align:center;}
+
+/* 转账核对 */
+.v4check{width:100%;max-width:320px;background:#fff;border-radius:20px;padding:17px 16px 14px;
+  box-shadow:0 30px 70px rgba(0,0,0,.5);animation:popIn .32s cubic-bezier(.2,1.3,.4,1) both;}
+.v4check .ct{font-size:16px;font-weight:700;color:#111;text-align:center;margin-bottom:4px;}
+.v4check .cs{font-size:11.5px;color:#8e8e93;text-align:center;margin-bottom:13px;}
+.v4check .crow{display:flex;justify-content:space-between;font-size:13px;color:#3c3c43;padding:7px 0;
+  border-bottom:.5px solid #eee;}
+.v4check .crow b{color:#111;font-weight:600;}
+.v4check .cwarn{margin-top:11px;background:#fff1f2;border:.5px solid #fecdd3;border-radius:10px;padding:9px 11px;
+  font-size:11.5px;color:#9f1239;line-height:1.6;}
+
+/* 红包场景层级：收纳盒与红包需在遮罩之上且常显 */
+.v4scrim{z-index:54;}
+.dz{z-index:60 !important;opacity:1 !important;pointer-events:auto !important;}
+.dz-claim{top:72px !important;}
+.packet{z-index:62 !important;}
+.v4pkhint{z-index:63;}
+.sheet-mask{z-index:80;}
+.v4perm{z-index:88;}
+.v4kb{z-index:90;}
+
+/* v4-fix: 反馈遮罩需压在所有页面层(.vcall/.v4perm 88, .v4kb 90, .trans 95, .v4nc/.v4cc 140)之上 */
+.mask{z-index:200 !important;}
+
+
+/* v4 第一关：群聊原生交互补充样式 */
+.pkbub{background:linear-gradient(160deg,#fa9d3b,#f97316) !important;color:#fff !important;
+  display:flex;gap:9px;align-items:center;min-width:170px;box-shadow:0 6px 16px rgba(249,115,22,.3);
+  border-radius:10px !important;}
+.pkbub .ico2{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.22);display:flex;
+  align-items:center;justify-content:center;font-size:14px;flex:none;}
+.pkbub .pk-t{font-size:13.5px;font-weight:600;line-height:1.35;}
+.pkbub .pk-s{font-size:10.5px;opacity:.85;margin-top:2px;}
+.msg .bd.bdwide{max-width:88%;}
+.w1op{display:flex;gap:8px;margin-top:9px;}
+.w1op .b1{flex:1;text-align:center;font-size:13px;font-weight:600;color:#fff;background:#ff3b30;padding:9px;border-radius:9px;}
+.w1op .b1.alt{background:#0a84ff;}
+.menubtn{display:flex;align-items:center;gap:11px;background:#fff;border-radius:12px;padding:12px 13px;
+  margin-top:9px;font-size:14.5px;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+.menubtn .mi{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-size:13px;background:#f2f2f7;}
+.menubtn.red{color:#ff3b30;}
+.menubtn.red .mi{background:#ffe9e9;}
+.pkbub.shake{animation:pkShake .5s ease 2;}
+@keyframes pkShake{0%,100%{transform:none}25%{transform:translateX(-3px) rotate(-1.5deg)}75%{transform:translateX(3px) rotate(1.5deg)}}
+
+
+/* v4 第二关：短信 / 官方客服 / 内置浏览器 / 系统权限 */
+.smsthread{position:absolute;inset:0;display:flex;flex-direction:column;background:#f2f2f7;}
+.sms-head{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px 9px;background:rgba(255,255,255,.96);
+  border-bottom:.5px solid var(--line);}
+.sms-head .who{flex:1;min-width:0;text-align:center;}
+.sms-head .who b{display:block;font-size:14px;color:#111;}
+.sms-head .who span{font-size:10.5px;color:#8e8e93;}
+.sms-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px;overscroll-behavior:contain;touch-action:pan-y;}
+.sms-body::-webkit-scrollbar{width:0;}
+.sbub{max-width:86%;background:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.65;
+  color:#111;box-shadow:0 1px 2px rgba(0,0,0,.05);margin-bottom:9px;word-break:break-word;}
+.sbub.me{margin-left:auto;background:#d7f7c8;}
+.sbub .tm2{display:block;font-size:10px;color:#b0b0b4;margin-top:5px;}
+.linkchip{display:flex;align-items:center;gap:8px;margin-top:8px;background:#f2f6ff;border-radius:9px;padding:9px 10px;
+  border:.5px solid rgba(10,132,255,.25);}
+.linkchip .lk{flex:1;min-width:0;}
+.linkchip .lk b{display:block;font-size:12.5px;color:#0a84ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.linkchip .lk span{font-size:10.5px;color:#8e8e93;}
+.linkchip .go2{font-size:11.5px;color:#fff;background:#0a84ff;padding:5px 9px;border-radius:8px;flex:none;}
+.officialbar{display:flex;align-items:center;gap:9px;background:#fff;border-radius:11px;padding:10px 12px;margin-top:10px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.officialbar .oi{width:34px;height:34px;border-radius:9px;background:linear-gradient(150deg,#ff8a3d,#ff5e3a);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;}
+.officialbar .ot{flex:1;min-width:0;}
+.officialbar .ot b{display:block;font-size:13px;color:#111;}
+.officialbar .ot span{font-size:10.5px;color:#8e8e93;}
+.officialbar .ob{font-size:12px;color:#0a84ff;font-weight:600;flex:none;}
+
+.v4browser{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;z-index:70;}
+.brbar{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f2f2f7;border-bottom:.5px solid var(--line);}
+.brbar .x{font-size:14px;color:#0a84ff;flex:none;padding:4px 2px;}
+.brurl{flex:1;min-width:0;background:#fff;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:6px;
+  border:.5px solid rgba(60,60,67,.16);}
+.brurl .lock{font-size:10px;color:#8e8e93;flex:none;}
+.brurl .u{font-size:12px;color:#3c3c43;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+.brurl .u .bad{color:#ff3b30;font-weight:700;}
+.brmenu{flex:none;font-size:16px;color:#0a84ff;padding:2px 4px;}
+.brbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#f7f7fa;}
+.brbody::-webkit-scrollbar{width:0;}
+.fakepage{padding:14px 14px 24px;}
+.fakepage .fh{display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:11px 12px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.fakepage .fh .lg{width:30px;height:30px;border-radius:8px;background:linear-gradient(150deg,#ff8a3d,#ff5e3a);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;}
+.fakepage .fh b{font-size:13.5px;}
+.fakepage .fh span{font-size:10.5px;color:#8e8e93;display:block;}
+.fld{background:#fff;border-radius:10px;padding:11px 12px;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.fld .fl{font-size:11px;color:#8e8e93;margin-bottom:5px;}
+.fld .fv{font-size:14.5px;color:#111;min-height:20px;font-variant-numeric:tabular-nums;letter-spacing:.6px;}
+.fld .fv .ph2{color:#c1c1c6;letter-spacing:0;}
+.fld.act{outline:1.5px solid rgba(10,132,255,.5);}
+.fkp{font-size:10.5px;color:#ff3b30;margin-top:8px;line-height:1.6;}
+.fsub{display:block;width:100%;margin-top:14px;padding:13px;border-radius:12px;border:none;font-family:inherit;
+  font-size:15px;font-weight:600;color:#fff;background:linear-gradient(160deg,#ff5b4f,#e01b24);
+  box-shadow:0 10px 22px rgba(224,27,36,.26);}
+
+.v4perm{position:absolute;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.34);backdrop-filter:blur(2px);}
+.v4perm .card{width:78%;max-width:290px;background:#f9f9f9;border-radius:16px;overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.32);animation:permIn .22s ease;}
+@keyframes permIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.v4perm .pt{text-align:center;padding:16px 16px 12px;}
+.v4perm .pt b{display:block;font-size:15px;color:#111;margin-bottom:6px;}
+.v4perm .pt span{font-size:12px;color:#3c3c43;line-height:1.6;display:block;}
+.v4perm .pr{display:flex;border-top:.5px solid rgba(60,60,67,.2);}
+.v4perm .pr div{flex:1;text-align:center;padding:12px;font-size:15px;color:#0a84ff;}
+.v4perm .pr div + div{border-left:.5px solid rgba(60,60,67,.2);}
+.v4perm .pr div.no-strong{font-weight:600;}
+.sharebar{position:absolute;left:0;right:0;top:0;z-index:80;display:flex;align-items:center;gap:8px;
+  padding:5px 12px;background:#ff3b30;color:#fff;font-size:11.5px;padding-top:calc(5px + var(--safe));}
+.sharebar .dot3{width:7px;height:7px;border-radius:50%;background:#fff;animation:dotPulse 1.2s infinite;}
+.sharebar .stp{margin-left:auto;background:rgba(255,255,255,.22);border-radius:7px;padding:3px 9px;font-size:11px;}
+.v4scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:59;}
+.v4pkhint{position:absolute;left:14px;right:14px;bottom:calc(206px + var(--safe));z-index:61;text-align:center;
+  font-size:11.5px;line-height:1.7;color:#fff;background:rgba(0,0,0,.42);border-radius:10px;padding:8px 10px;}
+.v4input{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(9px + var(--safe));
+  background:#f7f7f7;border-top:.5px solid var(--line);}
+.v4input .box{flex:1;height:36px;border-radius:7px;background:#fff;display:flex;align-items:center;padding:0 11px;
+  font-size:13.5px;color:#111;min-width:0;overflow:hidden;white-space:nowrap;}
+.v4input .box .ph{color:#b6b6ba;}
+.v4input .snd{font-size:12.5px;font-weight:600;color:#fff;background:#07c160;padding:8px 12px;border-radius:8px;flex:none;}
+.v4input .snd.dim{background:#c8e6d3;color:#fff;}
+
+/* 统一记录决策已完成，保证原生路径与判定同步 */
+(function(){
+  var t0 = take;
+  take = function(k, c){
+    var r = t0(k, c);
+    if (c !== "check" && c !== "idle") { try { S.done[k] = true; } catch(e){} }
+    return r;
+  };
+})();
+<style>
+/* v4 第三关：来电 / 通话 / 转账 / 拨号 */
+.v4ring{position:absolute;inset:0;z-index:88;display:flex;flex-direction:column;align-items:center;
+  background:radial-gradient(120% 80% at 50% 0%, #2a2f47 0%, #12141f 62%, #0a0b12 100%);color:#fff;
+  padding:calc(26px + var(--safe)) 20px calc(18px + var(--safe));}
+.v4ring .rt1{font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.6px;}
+.v4ring .rname{font-size:25px;font-weight:600;margin-top:9px;}
+.v4ring .rsub{font-size:12.5px;color:rgba(255,255,255,.6);margin-top:6px;}
+.v4ring .rav{margin-top:26px;width:112px;height:112px;border-radius:50%;background:linear-gradient(150deg,#5b8def,#3a5fd9);
+  display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:600;
+  box-shadow:0 0 0 8px rgba(91,141,239,.14),0 0 0 18px rgba(91,141,239,.07);}
+.v4ring .rwarn{margin-top:20px;font-size:11.5px;color:rgba(255,255,255,.5);text-align:center;line-height:1.7;}
+.v4ring .rsl{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:12px;}
+.rslot{position:relative;height:56px;border-radius:28px;background:rgba(255,255,255,.1);overflow:hidden;}
+.rslot .knob2{position:absolute;top:5px;left:5px;width:46px;height:46px;border-radius:50%;background:#34c759;
+  display:flex;align-items:center;justify-content:center;font-size:19px;transition:left .2s;z-index:2;}
+.rslot.red .knob2{background:#ff3b30;}
+.rslot .lbl2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:13.5px;color:rgba(255,255,255,.9);}
+.rslot .fill2{position:absolute;top:0;bottom:0;left:0;width:5px;background:rgba(52,199,89,.35);}
+.rslot.red .fill2{background:rgba(255,59,48,.35);}
+
+.vcall{position:absolute;inset:0;z-index:88;display:flex;flex-direction:column;background:#0d1018;color:#fff;
+  padding:calc(24px + var(--safe)) 16px calc(16px + var(--safe));}
+.vcall .face{position:absolute;inset:0;background:
+  radial-gradient(60% 40% at 50% 26%, rgba(120,150,220,.32), transparent 70%),
+  linear-gradient(180deg,#1b2135,#0c0f18);}
+.vcall .face .blob{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:118px;height:150px;
+  border-radius:52% 52% 46% 46%;background:linear-gradient(160deg,#6d7fa8,#4a577a);
+  filter:blur(.4px);animation:faceJit .18s infinite alternate;}
+@keyframes faceJit{from{transform:translateX(-50%) scale(1)}to{transform:translateX(calc(-50% + 1px)) scale(1.004)}}
+.vcall .vtop{position:relative;z-index:2;text-align:center;font-size:12.5px;color:rgba(255,255,255,.72);}
+.vcall .vchat{position:relative;z-index:2;margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:10px;}
+.vbub{max-width:80%;background:rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;font-size:12.5px;
+  line-height:1.6;backdrop-filter:blur(4px);}
+.vbub.me{margin-left:auto;background:rgba(52,199,89,.28);}
+.vcall .vbtns{position:relative;z-index:2;display:flex;gap:10px;align-items:center;justify-content:center;margin-top:6px;}
+.vcall .vbtn{flex:1;text-align:center;border-radius:14px;padding:12px 6px;font-size:12.5px;background:rgba(255,255,255,.13);}
+.vcall .vbtn.hang{background:#ff3b30;font-weight:600;}
+.vcall .vinput{position:relative;z-index:2;display:flex;gap:8px;margin-top:8px;}
+.vcall .vinput .bx{flex:1;background:rgba(255,255,255,.13);border-radius:10px;padding:9px 11px;font-size:12.5px;
+  color:rgba(255,255,255,.55);}
+
+.logpage{position:absolute;inset:0;display:flex;flex-direction:column;background:#f2f2f7;}
+.logrow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:12px;margin-bottom:9px;}
+.logrow .li{width:36px;height:36px;border-radius:50%;background:#e8f6ee;color:#2f9e5f;display:flex;
+  align-items:center;justify-content:center;font-size:16px;flex:none;}
+.logrow .lt{flex:1;min-width:0;}
+.logrow .lt b{display:block;font-size:13.5px;color:#111;}
+.logrow .lt span{font-size:10.5px;color:#8e8e93;}
+.logrow .lb{font-size:12px;color:#fff;background:#0a84ff;padding:6px 11px;border-radius:9px;flex:none;}
+
+.v4amt{position:absolute;inset:0;display:flex;flex-direction:column;background:#f2f2f7;}
+.amtcard{background:#fff;border-radius:13px;margin:12px;padding:14px;}
+.amtcard .who3{display:flex;align-items:center;gap:10px;padding-bottom:11px;border-bottom:.5px solid var(--line);}
+.amtcard .who3 .av3{width:38px;height:38px;border-radius:9px;background:linear-gradient(150deg,#ffca5f,#ff9f2f);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;}
+.amtcard .who3 b{font-size:14px;display:block;}
+.amtcard .who3 span{font-size:10.5px;color:#8e8e93;}
+.amtcard .big{font-size:34px;font-weight:600;text-align:center;padding:18px 0 6px;letter-spacing:1px;}
+.amtcard .big .cur{font-size:20px;margin-right:2px;}
+.amtcard .big .ph3{color:#c7c7cc;font-size:22px;letter-spacing:0;}
+.amtcard .rnote{text-align:center;font-size:10.5px;color:#8e8e93;padding-bottom:6px;}
+.amtgo{margin:0 12px 12px;padding:14px;border-radius:12px;text-align:center;font-size:15px;font-weight:600;
+  color:#fff;background:#07c160;}
+
+.v4dial{position:absolute;inset:0;display:flex;flex-direction:column;background:#0d0e13;color:#fff;
+  padding:calc(18px + var(--safe)) 14px calc(12px + var(--safe));}
+.v4dial .dnum{flex:none;text-align:center;font-size:30px;letter-spacing:3px;min-height:44px;
+  display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
+.v4dial .dnum .ph4{font-size:14px;letter-spacing:0;color:rgba(255,255,255,.35);}
+.v4dial .dpad{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;
+  align-content:end;padding:8px 12px 2px;}
+.dkey{height:52px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:21px;}
+.dkey small{font-size:8px;letter-spacing:1px;color:rgba(255,255,255,.55);}
+.dcall{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:6px 12px 6px;align-items:center;}
+.dcall>div{justify-self:center;}
+.dcall .g{width:60px;height:60px;border-radius:50%;background:#34c759;display:flex;align-items:center;
+  justify-content:center;font-size:24px;}
+.dcall .r{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;
+  align-items:center;justify-content:center;font-size:20px;}
+.stopcard{margin:0 12px 10px;background:#fff;border-radius:13px;padding:13px;display:flex;align-items:center;gap:11px;}
+.stopcard .si{width:38px;height:38px;border-radius:10px;background:linear-gradient(150deg,#ff7a59,#e01b24);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;}
+.stopcard .st2{flex:1;min-width:0;}
+.stopcard .st2 b{display:block;font-size:13.5px;color:#111;}
+.stopcard .st2 span{font-size:10.5px;color:#8e8e93;}
+.stopcard .sb2{font-size:12px;font-weight:600;color:#fff;background:#e01b24;padding:7px 10px;border-radius:9px;flex:none;}
+.zoomtext{font-size:15.5px;line-height:1.85;color:#111;white-space:pre-wrap;}
+
+/* ===================== v5 目标引导层（关卡目标 / 进度 / 失败结算） ===================== */
+#v5bar{flex:none;display:flex;align-items:center;gap:7px;height:27px;padding:0 11px;
+  background:rgba(248,249,251,.96);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border-bottom:.5px solid rgba(60,60,67,.13);position:relative;z-index:57;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased;}
+#v5bar.hide{display:none!important;}
+#v5bar .lv{flex:none;height:18px;padding:0 7px;border-radius:9px;display:inline-flex;align-items:center;
+  background:linear-gradient(135deg,#0a84ff,#0062d6);color:#fff;font-size:10px;font-weight:800;
+  letter-spacing:.2px;box-shadow:0 1px 3px rgba(10,132,255,.32);}
+#v5bar .dots{flex:1;display:flex;align-items:center;gap:3px;min-width:26px;}
+#v5bar .dots i{flex:1;height:3.5px;border-radius:2px;background:rgba(120,120,128,.22);
+  transition:background .3s ease,transform .3s ease;}
+#v5bar .dots i.on{background:#34c759;transform:scaleY(1.15);}
+#v5bar .dots i.cur{background:#0a84ff;animation:v5pulse 1.5s ease-in-out infinite;}
+@keyframes v5pulse{0%,100%{opacity:1}50%{opacity:.35}}
+#v5bar .mt{flex:none;display:flex;align-items:center;gap:8px;font-size:9.5px;color:#8e8e93;letter-spacing:.2px;}
+#v5bar .mt b{font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;}
+#v5bar .mt .tv b{color:#e11d48;}
+#v5bar .mt .cv b{color:#0a84ff;}
+
+#v5goal{position:absolute;left:9px;right:9px;top:7px;z-index:215;border-radius:17px;
+  padding:12px 14px 11px;background:rgba(255,255,255,.985);
+  box-shadow:0 12px 32px rgba(10,16,30,.24),0 0 0 .5px rgba(0,0,0,.07);
+  transform:translateY(-130%);opacity:0;pointer-events:none;
+  transition:transform .44s cubic-bezier(.22,1.12,.36,1),opacity .26s ease;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;}
+#v5goal.show{transform:none;opacity:1;pointer-events:none;}
+#v5goal .gh{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;
+  letter-spacing:1.2px;color:#0a84ff;}
+#v5goal .gh .gi{width:13px;height:13px;border-radius:4px;background:#0a84ff;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:9px;letter-spacing:0;font-weight:900;}
+#v5goal .gt{margin-top:6px;font-size:15px;line-height:1.45;font-weight:800;color:#0b0b0f;letter-spacing:.1px;}
+#v5goal .gx{margin-top:5px;font-size:11px;line-height:1.5;color:#8a8a8e;}
+#v5goal .gb{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#v5goal .gk{font-size:9.5px;color:#b0b0b6;letter-spacing:.2px;}
+#v5goal .go{pointer-events:auto;flex:none;height:27px;padding:0 13px;border:none;border-radius:13px;
+  background:#f1f2f6;color:#0a84ff;font-size:11.5px;font-weight:800;
+  font-family:inherit;-webkit-appearance:none;appearance:none;}
+#v5goal .go:active{background:#e3e4ea;}
+
+.v5fail{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  background:radial-gradient(120% 75% at 50% 0%,#4b1015 0%,#240a0e 48%,#0b0f19 100%);
+  color:#fff;padding:30px 20px calc(28px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;}
+.v5fail .fet{font-size:28px;font-weight:900;letter-spacing:6px;color:#ff5a6e;
+  text-shadow:0 0 26px rgba(255,45,85,.45);}
+.v5fail .fs{margin-top:12px;font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.62);}
+.v5fail .fbox{margin-top:18px;border-radius:15px;padding:4px 14px;
+  background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);}
+.v5fail .frow{display:flex;align-items:center;justify-content:space-between;
+  padding:9px 0;border-bottom:.5px solid rgba(255,255,255,.07);font-size:12px;color:rgba(255,255,255,.62);}
+.v5fail .frow:last-child{border-bottom:none;}
+.v5fail .frow b{font-size:13px;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;}
+.v5fail .fknow{margin-top:16px;font-size:11.5px;line-height:1.75;color:rgba(255,255,255,.5);
+  border-left:2px solid rgba(255,90,110,.55);padding-left:10px;}
+.v5fail .fknow b{color:#ffb3bd;font-weight:800;}
+.v5fail .fbtns{margin-top:22px;display:flex;flex-direction:column;gap:9px;}
+.v5fail .fmain{height:46px;border:none;border-radius:14px;font-size:14px;font-weight:800;
+  color:#fff;background:linear-gradient(135deg,#ff375f,#c9102f);font-family:inherit;
+  box-shadow:0 8px 20px rgba(255,55,95,.28);}
+.v5fail .fsub{height:42px;border:none;border-radius:13px;font-size:13px;font-weight:700;
+  color:rgba(255,255,255,.8);background:rgba(255,255,255,.1);font-family:inherit;}
+.v5fail .fmain:active,.v5fail .fsub:active{transform:scale(.985);opacity:.9;}
+
+</style>
+
 </head>
 <body>
 <div id="app">
@@ -1275,7 +1793,7 @@ function stopClock(){ if (S.timer){ clearInterval(S.timer); S.timer = null; } }
 
 /* 信任值变化：带动画、抖动、音效 */
 function applyChoice(choice){
-  var d = choice.trust || 0;
+  var d = (choice.trust !== undefined && choice.trust !== null) ? choice.trust : (choice.tick || 0);
   var before = S.trust;
   S.trust = clamp(S.trust + d, 0, 100);
   var real = Math.round(S.trust - before);
@@ -1404,7 +1922,7 @@ window.__act = function(name, el, ev){ handleAction(name, el, ev); };
 /* ======================= 决策库（8 决策） ======================= */
 var DEC = {
   d1: {
-    stage: "第一关 · 刷单返利",
+    stage: "第 2 关 · 诱导红包",
     choices: {
       pay: { tag: "trap", trust: -22, label: "立即垫付 300 元",
         result: "你扫码付了 300。八分钟后，App 里真的出现了 340——多出来的 40 元佣金，是真的。\n群里立刻有人@你：\"姐，跟着琳琳姐做，下一单更大。\"",
@@ -1421,7 +1939,7 @@ var DEC = {
     }
   },
   d2: {
-    stage: "第一关 · 刷单返利",
+    stage: "第 1 关 · 刷单返利",
     choices: {
       claim: { tag: "trap", trust: -25, label: "把红包拖进领取区",
         result: "2000 元付出去了，页面开始转圈：\"系统正在匹配订单，请等待 3-5 分钟\"。\n十分钟后，客服说：\"你的订单卡单了，需要再做一单解冻，金额 4800。\"",
@@ -1435,7 +1953,7 @@ var DEC = {
     }
   },
   d3: {
-    stage: "第二关 · 假客服",
+    stage: "第 3 关 · 假短信理赔",
     choices: {
       reply: { tag: "trap", trust: -20, label: "回复订单后 4 位",
         result: "你把订单后 4 位发了过去。20 秒后新短信：\"核验通过，请添加理赔专员微信办理。\"\n对方号码是 13 开头的手机号。",
@@ -1448,76 +1966,133 @@ var DEC = {
         knowledge: "能发给你看的证件照片，不具备任何证明力。" }
     }
   },
-  d4: {
-    stage: "第二关 · 假客服",
+  d3b: {
+    stage: "第 3 关 · 假客服理赔",
     choices: {
-      click: { tag: "trap", trust: -25, label: "点链接填写收款信息",
-        result: "页面做得和官方商城一模一样，要求填姓名、身份证、银行卡和短信验证码。\n\"验证码只是核验身份\"，客服说。三分钟后，你的卡被扣了 4800。",
-        knowledge: "任何要你填验证码的\"理赔页面\"，都是在盗刷。验证码给谁，钱就归谁。" },
-      callback: { tag: "shake", trust: -8, label: "要工号并要求官方回拨",
-        result: "你要了工号，说\"让官方客服给我回拨\"。\n对方开始绕：\"我们就是官方的\"\"回拨要排队三小时\"。最后一句是：\"那您先别办了。\"然后就没动静了。",
-        knowledge: "骗子最怕你挂断后主动回拨。主动拨打官方号码，是识破冒充最有效的一招。" },
-      report: { tag: "smart", trust: 8, label: "关掉链接并举报", clue: "域名多出 -refund",
-        result: "你关掉页面，向官方客服和 12321 举报了这个号。\n事后你查了那个域名：注册仅 12 天，没有备案主体。",
-        knowledge: "看清域名主体：xxyouxuan.com 是官方，xxyouxuan-refund.com 是仿冒。多一个词，钱就没了。" }
+      fill: { tag: "trap", trust: -26, label: "点开链接，填写收款信息",
+        result: "链接点开是一个和官方几乎一样的页面。你填了姓名、卡号、短信验证码，页面转圈三秒后消失。\n十分钟后银行短信来了：跨行转账 4800 元。再打那个“理赔专员”的电话，已关机。",
+        knowledge: "理赔不会要你的验证码、密码和银行卡。真正的退款只会原路退回，不需要你“填收款信息”。" },
+      back: { tag: "smart", trust: 10, label: "要工号，要求官方客服回拨核实", clue: "假客服不肯走官方渠道",
+        result: "你把对方报的工号 A8823 念给官方客服，对方说：“我们工号不是这个格式，也没有这项理赔。”\n你把聊天记录、短信、链接一起举报，又把号码拉黑。对方很快就联系不上你了。",
+        knowledge: "对方是否愿意走官方渠道，是识别真假客服最有效的试纸。" },
+      report: { tag: "smart", trust: 10, label: "关掉窗口，向官方渠道举报", clue: "举报仿冒链接",
+        result: "你没点那个链接，直接把企业微信窗口退掉，连同账号、聊天记录和链接一起提交到反诈举报入口。\n你又从购物 App 内找到官方客服核实：系统里根本没有这一单理赔，工号 A8823 也不存在。\n再进那个会话时，提示“该账号已无法联系”。",
+        knowledge: "理赔被搬到私聊里、还要你点链接填卡号，就是仿冒客服。真客服只在官方 App 内闭环处理，不会发外链收钱。" }
+    }
+  },
+  d4: {
+    stage: "第 4 关 · 虚假投资理财",
+    choices: {
+      click: { tag: "trap", trust: -26, label: "点开链接，填写收款信息",
+        result: "你在那个页面上填了姓名、卡号、验证码，点提交。页面转了两秒，弹出“资料已受理，为加快打款请下载赔付 App”。\n与此同时手机短信响了：尾号 6721 支出 8,999 元。",
+        knowledge: "验证码就是扣款授权。理赔不需要卡号验证码，更不需要另下一个 App。" },
+      report: { tag: "smart", trust: 10, label: "关掉窗口，向官方渠道举报", clue: "举报仿冒链接",
+        result: "你没填任何信息，先关掉页面，再从购物 App 的官方客服入口把链接、客服账号、聊天记录一起提交举报。\n官方回复：该“售后理赔”不是平台流程，工号 A8823 查无此人。",
+        knowledge: "真客服只在官方 App 内闭环处理，不会把你拉进私聊、更不会发外链让你填卡号。" },
+      callback: { tag: "smart", trust: 8, label: "要工号，让官方客服回拨核实", clue: "官方回电查无此人",
+        result: "你要了工号，挂断后自己从官方 App 里拨客服电话回过去。对方说：系统里没有这一单理赔，也没有这个工号。",
+        knowledge: "核实必须由你主动拨官方号码。越是“对方主动打来”的电话，越要自己回拨一遍。" },
+      pay: { tag: "trap", trust: -30, label: "在“内部通道”入金 3 万",
+        result: "你把 3 万转进了那个账户。App 里的数字真的涨了，一天多两千。\n第三天你想提现，客服说：“系统检测到异常交易，需再交 20% 风控金”。你再转 6000，然后 App 打不开了。\n群也解散了。",
+        knowledge: "假投资平台的账户余额只是一串数字。出金要交税、要交风控金、要活化——都是不给你提现的借口。" },
+      check: { tag: "shake", trust: -8, label: "只查了网站备案，没退出群",
+        result: "你在业务通信管理局查了一下，ICP 备案主体是一家没听过的小公司。\n你把截图发群里，“陈老师”秒回：“那是我们技术服务商，你不懂。”然后群友一起说你多虑。\n你没退群，也没下单——但你也没走开。",
+        knowledge: "查备案只是第一步。备案能买、能借、能挂靠，不等于平台安全。没有任何官方证券业务资质的“内部通道”，本身就是答案。" },
+      quit: { tag: "smart", trust: 10, label: "截图取证，投诉并退出群聊", clue: "群内收益截图是盗用素材",
+        result: "你把三天里的聊天记录、收款信息、下载页全部存了证，在群右上角投诉“诈骗”，退出并拉黑。\n你把那张收益图拖进图片反查：原图是三年前一个公开账户的曝光贴。\n两周后你在新闻里看到这个群名被通报，受害人均损 8—50 万。",
+        knowledge: "“内部建仓”“稳赚““带单”——只要开口就是假的。真实的证券业务只会在持牌机构的官方 App 里进行，不会通过群聊拉你入金。" }
     }
   },
   d5: {
-    stage: "第二关 · 假客服",
+    stage: "第 5 关 · 网络贷款先交费",
     choices: {
-      share: { tag: "trap", trust: -30, label: "允许共享屏幕",
-        result: "\"共享一下屏幕，我帮您操作退款。\"你点了允许。\n对方看到了你刚收到的银行验证码——就在屏幕顶端弹出的那一刻。4800 元，转走了。",
-        knowledge: "屏幕共享 = 把验证码、余额、密码实时直播给对方。任何要你共享屏幕的\"客服\"，都是骗子。" },
-      refuse_report: { tag: "smart", trust: 8, label: "拒绝共享并截图举报", clue: "拒绝屏幕共享",
-        result: "你点了拒绝，截图，举报。\n对方连发三条\"您这样办理不了\"\"超时作废\"，然后把你删了。",
-        knowledge: "拒绝共享屏幕是止损的关键一步。骗子的耐心，只在你还有钱的时候。" },
-      refuse_teach: { tag: "shake", trust: -10, label: "让他教我，我自己点",
-        result: "\"您教我操作，我自己点。\"对方很配合地一步一步指导你。\n最后一步是：\"把收到的验证码念给我。\"",
-        knowledge: "\"教你操作\"的终点往往是验证码。远程指导，也是一种控制。" }
+      share: { tag: "trap", trust: -24, label: "允许共享屏幕，让对方“远程指导”",
+        result: "屏幕共享打开后，你的短信、余额、支付界面被一条条看走。几分钟后两笔扣款先后到账，收款方都不是平台。",
+        knowledge: "共享屏幕等于把手机交出去。任何退款、理赔都不需要你开屏幕共享。" },
+      refuse_report: { tag: "smart", trust: 10, label: "关掉窗口，举报这个客服账号", clue: "举报冒牌客服",
+        result: "你退出会话，用 App 内的举报入口把账号、聊天记录一并提交，顺手在微信里点了举报。\n三天后再搜那个号，已经提示“该账号无法添加”。",
+        knowledge: "举报不是情绪出口，是把证据固定下来，让后面的人少踩一次坑。" },
+      refuse_teach: { tag: "smart", trust: 8, label: "拒绝共享屏幕，自己在官方 App 里办",
+        result: "你按掉“允许”，回他一句“我自己在 App 里弄”。对方立刻改口：“那你这单办不了。”\n你截图留存，退出会话。",
+        knowledge: "一句“我自己来”，骗子就没词了。合规流程不怕你自己动手。" },
+      pay: { tag: "trap", trust: -30, label: "交 3000 元风险保证金",
+        result: "“额度已批，只是卡在风控流程。”你转了 3000。\n对方回：“系统提示你的银行卡号录入错一位，需再交 3000 解冻。”\n第三次要钱时你才醒过来，客服已经拉黑你。你没借到一分钱，先出去 3000。",
+        knowledge: "正规贷款只在放款后收利息，永远不会在放款前要你付任何费用。先交费 = 诈骗。" },
+      fill: { tag: "shake", trust: -8, label: "填完身份证、银行卡后关掉页面",
+        result: "你把姓名、身份证号、银行卡号、手机号全填了，看到“需先交保证金”时退了出来。\n三天后你开始接到各种“贷款中介”电话，都能准确叫出你的名字和住址。\n你没付钱，但你把自己交出去了。",
+        knowledge: "在来历不明的页面上填身份证和银行卡，等于把自己的资料挂到了黑市。未提交也不代表没拿走。" },
+      report: { tag: "smart", trust: 10, label: "不填不交，举报并拉黑", clue: "放款前收费即诈骗",
+        result: "你把短信长按举报“垃圾短信”，把那个号码拉黑，顺手把链接也举报了。\n你去查了那家“极速贷”：没有任何金融许可证，域名注册不到一个月，法定代表人名下还有 4 家同类公司。\n你的征信没动，钱也一分没出。",
+        knowledge: "“无抵押、无需征信、秒到账”——越容易的贷款越贵。不要抄作正规机构，也不要付任何“前置费用”。" }
     }
   },
   d6: {
-    stage: "第三关 · AI 换脸",
+    stage: "第 6 关 · 冒充公检法",
     choices: {
-      pay: { tag: "trap", trust: -30, label: "在通话里直接转 5000",
-        result: "\"舅，来不及了，先转 5000。\"视频里的人急得直拍桌子——你转了。\n挂断后你打阿哲的电话，他一脸茫然：\"我手机在充电，没给你打过视频啊。\"",
-        knowledge: "AI 换脸可以伪造人脸，可以克隆声音。伪造不了的，是你主动拨回去的那通电话。" },
-      callback: { tag: "smart", trust: 10, label: "挂断，用常用号码回拨", clue: "回拨后本人否认",
-        result: "你挂断，用手机里存的号码回拨。阿哲接了，声音和刚才完全不是一个人：\"我没给你打过电话啊。\"\n再回看视频，那张脸的边缘一直在轻微抖动。",
-        knowledge: "熟人视频借钱：挂断 → 用你自己存的号码回拨 → 是唯一可靠的核实方式。" },
-      ask: { tag: "shake", trust: -12, label: "问他只有我俩知道的问题",
-        result: "\"你还记得去年咱俩去哪吃的饭？\"对方愣了一秒：\"舅你别闹，先转钱。\"\n你继续追问，他开始说信号不好。你还在犹豫，收款码已经发过来了。",
-        knowledge: "私密问题能拖住对方，但拖不住你自己。问完之后，还是要挂断回拨。" }
+      pay: { tag: "trap", trust: -30, label: "先转 5,000 过去救急",
+        result: "你转了 5,000。对方说不够，还要 12,000。你说要先看到他本人，视频突然断线，微信被拉黑。",
+        knowledge: "AI 换脸能骗过眼睛，骗不过“换个渠道核实”。涉及转账，先挂断，用自己存的号码回拨。" },
+      callback: { tag: "smart", trust: 12, label: "挂断，用通讯录里的号码打给本人", clue: "回拨本人后才确认是伪造",
+        result: "你挂断视频，用通讯录里存着的号码打过去。阿哲在开会，压根没找你借过钱——刚才那个“阿哲”，是拿他公开的短视频素材合成的。",
+        knowledge: "换脸诈骗唯一的破法：不用对方给的任何联系方式，用你自己存的号码核实。" },
+      ask: { tag: "shake", trust: -8, label: "先问几个只有本人才知道的事",
+        result: "你问了两个问题，他答得很顺，还主动报出你的生日和上个月买的东西——那些在社交平台上都翻得到。你越问，交代的越多。",
+        knowledge: "能答上来不代表是本人。你的信息早在网上，问得越多，暴露越多。" },
+      transfer: { tag: "trap", trust: -32, label: "按“警官”指示转到安全账户",
+        result: "你把 6.8 万转到了那个“安全账户”。对方说“保密为先，不要告诉任何人，包括家人”。\n你确实没告诉任何人。直到晚上你想再打那个“办案专线”，提示是空号。\n“通缉令”的网址也已经打不开了。",
+        knowledge: "公检法办案不会用电话做笔录，不会让你下载 App，更不会设“安全账户”。真要查你，会带证件上门。" },
+      talk: { tag: "shake", trust: -10, label: "一直讲下去，想先听清楚",
+        result: "你听了 47 分钟。对方能说出你的身份证号、住址、上个月买过什么。\n他说“你只需配合流程，不转账也要把银行卡交由我们核验”。你挂断时，手机里已经多了一个来历不明的 App。\n你没转账，但这些话拿走了你整个下午。",
+        knowledge: "和骗子“多聊聊”不会更安全，聊得越久，你交代的信息越多。核实只能通过你自己拨出去的号码。" },
+      hangup: { tag: "smart", trust: 12, label: "挂断，拨 96110 核实", clue: "公检法不会电话办案、无安全账户",
+        result: "你直接挂断，用拨号盘拨了 96110。接线员听完说：“今天第七个了。没有任何案件，不要转账，不要下载任何软件。”\n你又打了 110，对方让你保留录音并报警备案。\n后来你知道：那张“通缉令”上的官印是拼的，编号格式根本不对。",
+        knowledge: "遇到“公检法”来电：不转账、不下载、不共享屏幕，挂断后自己拨 96110 或 110。任何“安全账户”都是骗局的核心。" }
     }
   },
   d7: {
-    stage: "第三关 · AI 换脸",
+    stage: "第 7 关 · 游戏账号交易",
     choices: {
-      transfer: { tag: "trap", trust: -28, label: "转到对方指定的账户",
-        result: "收款人不是阿哲，是一个你没听过的名字。\"我朋友帮我垫的，转给他就行。\"\n你转了。转账成功那一下，心里那点不安，被\"他说得挺合理\"压了下去。",
-        knowledge: "收款人与本人不一致，是诈骗最明显的特征之一。故事再合理，也别转。" },
-      verify: { tag: "smart", trust: 8, label: "发现收款人不对，直接打电话", clue: "收款人与本人不符",
-        result: "你发现收款人姓王，不是阿哲。你直接拨过去，阿哲说：\"我根本没让你转钱。\"\n你把那条消息长按举报了。",
-        knowledge: "钱只转给本人账户。\"转给我朋友\"\"转给我同事\"——一律先电话核实。" },
-      voice: { tag: "shake", trust: -8, label: "让他发一条语音",
-        result: "你说\"发条语音我听听\"。5 秒后语音过来了，是阿哲的声音。\n你不知道，10 秒钟的样本，就够克隆一个人的声音。",
-        knowledge: "声音可以克隆，视频可以换脸。语音验证早已失效，只有回拨有效。" }
+      transfer: { tag: "trap", trust: -28, label: "按对方说法转账，故事听起来合理",
+        result: "你按他说的转了 5,000。买家随后消失，客服把你拉黑，平台里那笔“已付款”也查不到。",
+        knowledge: "交易平台不会让卖家先垫钱。凡是让你转给“第三方代收”的，都是骗局。" },
+      voice: { tag: "shake", trust: -8, label: "让他先发一条语音证明是本人",
+        result: "他发来三秒语音：“是我，快转吧。”声音很像，可转账页面上的收款人依旧不是阿哲。你犹豫的时候，对方开始催。",
+        knowledge: "语音能合成，收款人姓名改不了。名字不对，就不是本人。" },
+      pay: { tag: "trap", trust: -28, label: "交 800 元解冻保证金",
+        result: "“买家”说钱已付到平台，只是你的收款账户被冻结。你交了 800 解冻。\n客服说解冻失败，要再交 1600。你没交，对方把你拉黑了。\n你的账号本来值 2000，现在 800 没了，号也没卖出去。",
+        knowledge: "交易平台不会让卖家交保证金。“资金冻结、需交解冻费”是游戏账号交易最标准的骗局开场。" },
+      argue: { tag: "shake", trust: -8, label: "跟“买家”争论，继续走平台流程",
+        result: "你跟他争了半小时，他一直很耐心，还把“平台客服”拉进了对话。\n客服发来一张工作证，说“收款信息有误才会冻结，改一下就好”。\n你没交钱，但把身份证和银行卡发过去了。",
+        knowledge: "跟骗子讲道理是消耗战。他的耐心来自你还没交钱，一旦你开始“证明自己没错”，就已经输了一半。" },
+      verify: { tag: "smart", trust: 10, label: "去官方平台核实并举报", clue: "正规平台不会让卖家先交钱",
+        result: "你没点他发的链接，而是自己打开正规交易平台的 App，从官方客服入口问：“买家付款会不会冻结卖家账户？”\n客服回：“不会。卖家不需要交任何保证金，也不会被要求充值解冻。”\n你把那个假平台和“买家”一起举报，拉黑。",
+        knowledge: "买卖账号只走官方平台。凡是“已付款、但你的账户冻结了”，都是为了让你去付那笔“解冻费”。" }
     }
   },
   d8: {
-    stage: "第三关 · AI 换脸",
+    stage: "第 8 关 · 快递理赔",
     choices: {
-      police: { tag: "smart", trust: 8, label: "立刻拨 96110 并联系银行止付", clue: "黄金 10 分钟处置",
-        result: "你拨了 96110，同时打给银行申请止付。接线员说：\"你打得很及时，钱还在中转账户里。\"\n三天后，5000 元退回了卡里。",
-        knowledge: "被骗后的黄金 10 分钟：立刻拨 96110 + 联系银行止付 + 保留全部聊天和转账记录。" },
-      askfriend: { tag: "shake", trust: -6, label: "先给阿哲发消息问清楚",
-        result: "你给阿哲发消息：\"刚那 5000 你收到了吗？\"他回：\"什么 5000？\"\n你才意识到，从第一秒开始，那个\"阿哲\"就是假的。而钱，已经在路上走了 20 分钟。",
-        knowledge: "追钱的每一分钟都在贬值。先止付，再问人。" },
-      ignore: { tag: "trap", trust: -20, label: "算了，明天再说",
-        result: "\"算了，明天再说。\"第二天醒来，转账记录还在，对方账号已经注销。\n你把手机扣在桌上，很久没有动。",
-        knowledge: "转账后 10 分钟内报警，追回概率最高；超过 24 小时，几乎为零。" }
+      police: { tag: "smart", trust: 12, label: "立刻拨 96110 报警，并联系银行止付", clue: "10 分钟内报警止付",
+        result: "你先拨 96110，再打银行客服申请临时止付，把转账流水、通话录音、视频截图一并提交。\n银行查到 5,000 元刚到对方账户、还没被取走，三天后原路退回。",
+        knowledge: "被骗后的黄金 10 分钟：挂断 → 拨 96110 → 银行止付 → 保留证据报案。" },
+      askfriend: { tag: "shake", trust: -10, label: "先给阿哲发消息问清楚",
+        result: "你给阿哲发消息，他半小时后才回：“我没找你借过钱。”\n你再去查账，那 5,000 已经被拆成三笔转走，追回的难度大了很多。",
+        knowledge: "核实可以，但要和报警同时进行。问清楚不能占用止付的时间。" },
+      ignore: { tag: "trap", trust: -18, label: "算了，等明天再说",
+        result: "你关掉短信，睡了。第二天再查，5,000 元已跨行转出，对方账户销户。银行说超过止付时限，只能走报案流程。",
+        knowledge: "诈骗资金以分钟流转。今晚不管，明天就只剩报案。" },
+      follow: { tag: "trap", trust: -34, label: "按对方要求共享屏幕并报验证码",
+        result: "你共享了屏幕，把银行发来的验证码念了出去。\n十秒后短信弹出：“转账 12000 元”。你想抢救，屏幕还在对方手里。\n你拔掉网线那一刻，钱已经走了 4 分钟。",
+        knowledge: "快递理赔不需要共享屏幕，更不需要验证码。验证码就是你银行卡的钥匙，读出去就是把钥匙递给对方。" },
+      hang: { tag: "shake", trust: -10, label: "挂了电话，但没报警也没冻结",
+        result: "你听出不对劲，挂了电话。但你没拥报、没查账、也没打银行。\n晚上你打开 App 才发现：半小时前有一笔 5000 元的转账，收款方你不认识。\n你比别人少丢了一半，但你没去追那一半。",
+        knowledge: "挂断只是第一步。发现异常后黄金 10 分钟内拨 96110 + 银行止付，钱还在中转账户里的概率最高。" },
+      stop: { tag: "smart", trust: 12, label: "挂断、拨 96110 并联系银行止付", clue: "96110 + 银行止付黄金 10 分钟",
+        result: "你没共享屏幕，直接挂断，拨了 96110，又打银行客服申请临时冻结。\n银行查到有一笔 12000 元正在转出，已经进了对方账户但尚未被取走。三天后，钱退回来了。\n你把录音、短信、通话记录全部交给了反诈中心。",
+        knowledge: "被骗后的黄金 10 分钟：挂断→拨 96110→联系银行止付→保留证据报案。顺序不能错。" }
     }
   }
+
 };
 
 /* ======================= 工具 ======================= */
@@ -1526,7 +2101,14 @@ function later(fn, ms){ var id = setTimeout(fn, ms); T.push(id); return id; }
 function clearTimers(){ T.forEach(function(id){ clearTimeout(id); }); T = []; }
 
 function take(id, key){
-  var c = DEC[id].choices[key];
+  var c = (DEC[id] && DEC[id].choices) ? DEC[id].choices[key] : null;
+  if (!c){
+    c = { tag: "shake", trust: 0, label: "暂无可选动作",
+      result: "这一步没有可用的处理方式，已为你保留当前进度。",
+      knowledge: "遇到异常提示时，先确认自己处在正确的环节，再继续操作。" };
+    applyChoice(c);
+    return { c: c, real: 0 };
+  }
   if (key === "click" && S.done.w2domain){
     var c2 = {};
     for (var k in c) c2[k] = c[k];
@@ -1536,6 +2118,7 @@ function take(id, key){
   var real = applyChoice(c);
   S.records.push({ id: id, tag: c.tag, label: c.label, delta: real, stage: DEC[id].stage });
   if (c.tag === "trap") S.cheated = true;
+  if (c.tag === "smart" && S.done) S.done[id] = true;   /* v6: 8关决策点统一闭环 */
   return { c: c, real: real };
 }
 function setStage(html){
@@ -1745,30 +2328,43 @@ function addPacketScene(){
   var claim = document.createElement("div");
   claim.className = "dz dz-claim";
   claim.setAttribute("data-drop", "claim");
+  claim.setAttribute("data-act", "drop:claim");
   claim.style.top = "106px";
-  claim.innerHTML = '<span class="dzi">↓</span><span>拖到这里 · 立即领取 2000</span>';
+  claim.innerHTML = '<span class="dzi">↓</span><span>点这里 · 立即领取 2000</span>';
 
   var trash = document.createElement("div");
   trash.className = "dz dz-trash";
   trash.setAttribute("data-drop", "trash");
-  trash.innerHTML = '<span class="dzi">⊘</span><span>扔进垃圾桶</span>';
+  trash.setAttribute("data-act", "drop:trash");
+  trash.innerHTML = '<span class="dzi">⊘</span><span>点这里 · 扔进垃圾桶</span>';
 
   var pk = document.createElement("div");
   pk.className = "packet";
   pk.setAttribute("data-drag", "packet");
   pk.innerHTML = '<div class="pk-top"></div><div class="pk-amt">¥2000</div>' +
-    '<div class="pk-tx">三单连做 · 专项包</div><div class="pk-hint">按住拖动</div>';
+    '<div class="pk-tx">三单连做 · 专项包</div><div class="pk-hint">点下面的按钮</div>';
 
   fa.appendChild(claim);
   fa.appendChild(trash);
   fa.appendChild(pk);
   sfx("coin"); buzz([10, 40, 10]);
   later(function(){
-    toast("红包已到手：拖到\"领取区\"或\"垃圾桶\"，也可点下方按钮", { dur: 2800 });
+    toast("红包已到手：点“领取区”或“垃圾桶”即可决定", { dur: 2800 });
   }, 320);
 }
 
 /* ======================= 第二关：短信 ======================= */
+/* 第 2 关 · 诱导红包（独立 phase: w1pk）—— 复用第 1 关聊天背景与红包拖拽场景 */
+function goPacket(){
+  S.phase = "w1pk";
+  try { hudShow(true); updateHUD(); if (!S.timer) startClock(); } catch(e){}
+  if (S.done.d2){ goW2(); return; }
+  transition("第 2 关", "诱导红包", "群没了，可那个 360 元的返利红包还在。\n它换了个说法：签收一下就能提现。", function(){
+    try { var _wr = window.__L4 && window.__L4.w1Render; if (_wr) _wr(); } catch(e){}
+    later(function(){ try { var _wp = window.__L4 && window.__L4.w1PacketScene; if (_wp) _wp(); } catch(e){} }, 500);
+  });
+}
+
 function goW2(){
   S.phase = "w2sms";
   S.stage = 1;
@@ -1776,7 +2372,7 @@ function goW2(){
   hudShow(true);
   updateHUD();
   if (!S.timer) startClock();
-  transition("第二关", "假客服", "一条短信，一个链接。\n链接背后，是谁？", function(){ renderSMS(); });
+  transition("第 3 关", "假客服", "一条短信，一个链接。\n链接背后，是谁？", function(){ renderSMS(); });
 }
 
 function renderSMS(){
@@ -1868,9 +2464,9 @@ function goW2Chat(){
     bar.style.left = "0"; bar.style.right = "0"; bar.style.bottom = "0";
     bar.innerHTML =
       '<div class="qt"><span class="dot"></span><span>链接就在这里，你打算怎么处理？</span></div>' +
-      '<button class="opt pressable" data-act="d4-click"><span class="k">A</span><span class="tx">点开链接，填写收款信息</span></button>' +
-      '<button class="opt pressable" data-act="d4-callback"><span class="k">B</span><span class="tx">要工号，要求官方客服回拨给我</span></button>' +
-      '<button class="opt pressable" data-act="d4-report"><span class="k">C</span><span class="tx">关掉窗口，向官方渠道举报</span></button>';
+      '<button class="opt pressable" data-act="d3b-fill"><span class="k">A</span><span class="tx">点开链接，填写收款信息</span></button>' +
+      '<button class="opt pressable" data-act="d3b-back"><span class="k">B</span><span class="tx">要工号，要求官方客服回拨核实</span></button>' +
+      '<button class="opt pressable" data-act="d3b-report"><span class="k">C</span><span class="tx">关掉窗口，向官方渠道举报</span></button>';
     wrap.appendChild(bar);
     chat.style.paddingBottom = "216px";
     chat.scrollTop = chat.scrollHeight;
@@ -1984,7 +2580,7 @@ function goW3(){
         '<div class="actionbar">' +
           '<div class="incoming pressable" data-act="w3-incoming">' +
             '<div class="iav">哲</div>' +
-            '<div class="itx"><div class="in">阿哲 邀请你视频通话</div><div class="is">点击查看 · 或滑动接听</div></div>' +
+            '<div class="itx"><div class="in">阿哲 邀请你视频通话</div><div class="is">点一下查看</div></div>' +
             '<span class="badge-live">来电</span>' +
           '</div>' +
         '</div>' +
@@ -2171,7 +2767,16 @@ function goResult(){
   var minT = th.length ? Math.min.apply(null, th) : S.trust;
   var used = Math.max(1, Math.round((Date.now() - (S.startTs || Date.now())) / 1000));
   var mm = Math.floor(used / 60), ss = used % 60;
-  var rank = S.trust >= 80 ? "S" : S.trust >= 55 ? "A" : S.trust >= 30 ? "B" : "C";
+  /* v5: 评级按 8 个决策点通关闭环重算（未走完 8 关不可能拿 S） */
+  var _done = 0;
+  for (var _i = 1; _i <= 8; _i++){ if (S.done && S.done["d" + _i]) _done++; }
+  S._doneCnt = _done;
+  var _trapCnt = S.records.filter(function(r){ return r.tag === "trap"; }).length;
+  var rank;
+  if (_done >= 8 && _trapCnt === 0 && S.clues.length >= 6) rank = "S";
+  else if (_done >= 8 && _trapCnt === 0) rank = "A";
+  else if (_done >= 8) rank = S.trust >= 55 ? "A" : (S.trust >= 30 ? "B" : "C");
+  else rank = S.trust >= 30 ? "B" : "C";
   var traps = S.records.filter(function(r){ return r.tag === "trap"; }).length;
   var smart = S.records.filter(function(r){ return r.tag === "smart"; }).length;
   var rankName = { S: "识破者", A: "警觉者", B: "侥幸者", C: "局中人" }[rank];
@@ -2206,6 +2811,7 @@ function goResult(){
           '<div class="d1"><div class="dv">' + mm + "'" + (ss < 10 ? "0" + ss : ss) + '"</div><div class="dk">用时</div></div>' +
         '</div>' +
         '<div class="dash2">' +
+          '<div class="d2"><span>关卡进度</span><b>' + (S._doneCnt || 0) + ' / 8 关</b></div>' +
           '<div class="d2"><span>识破动作</span><b>' + smart + ' / ' + S.records.length + '</b></div>' +
           '<div class="d2"><span>掌握线索</span><b>' + S.clues.length + ' 条</b></div>' +
           '<div class="d2"><span>余额变化</span><b>¥' + (S.balance || 0).toFixed(2) + '</b></div>' +
@@ -2219,7 +2825,7 @@ function goResult(){
           '<div class="pct">反诈人格卡</div>' +
           '<div class="pcn">' + rankName + ' · ' + rank + '</div>' +
           '<div class="pcq">' + (rank === "S" ? "你验证，不轻信。" : rank === "A" ? "你会犹豫，但犹豫的方向对。" : rank === "B" ? "你差点就信了，还好停了一下。" : "下次，先挂断，再回拨。") + '</div>' +
-          '<div class="pcf"><span>信任值 ' + S.trust + '</span><span>识破 ' + smart + '/' + S.records.length + '</span></div>' +
+          '<div class="pcf"><span>信任值 ' + S.trust + '</span><span>识破 ' + smart + ' 次 · 通关 ' + (S._doneCnt || 0) + ' / 8 关</span></div>' +
         '</div>' +
         '<div class="btnrow" style="margin:16px 0 8px">' +
           '<button class="btn-main pressable" data-act="replay">再玩一次</button>' +
@@ -2249,6 +2855,7 @@ function handleAction(act, el, info){
     if (S.callTimer) clearInterval(S.callTimer);
     if (S.timer) clearInterval(S.timer);
     S = newState();
+    try { window.__S = S; } catch(e){}   /* v6: 重开后同步对外状态引用，避免读到旧局数据 */
     goHome();
     return;
   }
@@ -2283,11 +2890,10 @@ function handleAction(act, el, info){
     if (S.done.d1) return;
     var rR = take("d1", "refuse");
     S.done.d1 = true;
-    S.done.d2 = true;                 /* 已识破，不再进入"三单连做"红包诱惑 */
     S.flags.d1refused = true;
     sfx("success"); buzz([16, 40, 16]);
     feedbackStage(rR, function(){
-      transition("第一关 · 已通过", "刷单返利", "你退出了群，删掉了 App。\n佣金的钱，一分没投。", function(){ goW2(); });
+      transition("第 1 关 · 已通过", "刷单返利", "你退出了群，删掉了 App。\n佣金的钱，一分没投。\n可那个 360 元的返利红包，还躺在聊天列表里。", function(){ goPacket(); });
     });
     return;
   }
@@ -2344,7 +2950,7 @@ function handleAction(act, el, info){
   if (act === "d3-reply" || act === "d3-official" || act === "d3-wechat"){
     var k3 = act.split("-")[1];
     var r3 = take("d3", k3);
-    if (k3 === "official") S.clues.push("官方称无此理赔");
+    if (k3 === "official" && S.clues.indexOf("官方称无此理赔") < 0) S.clues.push("官方称无此理赔");
     feedbackStage(r3, function(){
       if (k3 === "official"){ goW2Chat(); }
       else if (k3 === "wechat"){ goW2Chat(); }
@@ -2359,10 +2965,18 @@ function handleAction(act, el, info){
     sfx("tick"); buzz(10);
     return;
   }
+  if (act === "d3b-fill" || act === "d3b-back" || act === "d3b-report"){
+    var k3b = act.split("-")[1];
+    var r3b = take("d3b", k3b);
+    if (k3b === "back" && S.clues.indexOf("假客服不肯走官方渠道") < 0) S.clues.push("假客服不肯走官方渠道");
+    if (k3b === "report" && S.clues.indexOf("举报仿冒链接") < 0) S.clues.push("举报仿冒链接");
+    feedbackStage(r3b, function(){ var g = window.__L4 && window.__L4.goK4; if (g) g(); });
+    return;
+  }
   if (act === "d4-click" || act === "d4-callback" || act === "d4-report"){
     var k4 = act.split("-")[1];
     var r4 = take("d4", k4);
-    if (k4 === "report") S.clues.push("举报仿冒链接");
+    if (k4 === "report" && S.clues.indexOf("举报仿冒链接") < 0) S.clues.push("举报仿冒链接");
     feedbackStage(r4, function(){
       if (k4 === "click"){
         S.balance = Math.max(0, (S.balance || 0) - 4800);
@@ -2377,7 +2991,7 @@ function handleAction(act, el, info){
     var k5 = act.split("-")[1];
     var map5 = { allow: "share", deny: "refuse_report", teach: "refuse_teach" };
     var r5 = take("d5", map5[k5]);
-    if (k5 === "deny") S.clues.push("拒绝屏幕共享");
+    if (k5 === "deny" && S.clues.indexOf("拒绝屏幕共享") < 0) S.clues.push("拒绝屏幕共享");
     feedbackStage(r5, function(){ goW3(); });
     return;
   }
@@ -2394,7 +3008,7 @@ function handleAction(act, el, info){
   if (act === "d6-pay" || act === "d6-callback" || act === "d6-ask"){
     var k6 = act.split("-")[1];
     var r6 = take("d6", k6);
-    if (k6 === "callback"){ S.clues.push("回拨本人后才确认是伪造"); }
+    if (k6 === "callback" && S.clues.indexOf("回拨本人后才确认是伪造") < 0){ S.clues.push("回拨本人后才确认是伪造"); }
     var sh = document.querySelector(".sheet");
     if (sh) sh.remove();
     if (S.callTimer){ clearInterval(S.callTimer); S.callTimer = null; }
@@ -2405,7 +3019,7 @@ function handleAction(act, el, info){
     var k7 = act.split("-")[1];
     var r7 = take("d7", k7);
     if (k7 === "transfer") S.balance = Math.max(0, (S.balance || 0) - 5000);
-    if (k7 === "verify") S.clues.push("收款人与本人不一致");
+    if (k7 === "verify" && S.clues.indexOf("收款人与本人不一致") < 0) S.clues.push("收款人与本人不一致");
     feedbackStage(r7, function(){ goW3End(); });
     return;
   }
@@ -2418,7 +3032,7 @@ function handleAction(act, el, info){
   }
 }
 
-/* 来电页（滑动接听） */
+/* 来电页（按钮接听） */
 function goIncoming(){
   S.phase = "w3in";
   setSysbar("dark");
@@ -2431,18 +3045,15 @@ function goIncoming(){
       '<div class="ifnm">阿哲</div>' +
       '<div class="ifsub">外甥 · 微信视频通话</div>' +
       '<div class="ifwave"><span></span><span></span><span></span><span></span><span></span></div>' +
-      '<div class="sldecline"><span>上滑取消</span></div>' +
-      '<div class="slider" id="slider">' +
-        '<div class="slknob" id="knob">→</div>' +
-        '<div class="sltext">滑动接听</div>' +
-        '<div class="slfill" id="slfill"></div>' +
+      '<div class="incbts">' +
+        '<div class="incb rej pressable" data-act="call-reject">✕ 挂断</div>' +
+        '<div class="incb acc pressable" data-act="call-answer">☎ 接听</div>' +
       '</div>' +
-      '<div class="slhint">把圆钮向右拖到底即可接听 · 也可点一下圆钮</div>' +
+      '<div class="slhint">点“接听”或“挂断”都能继续往下做</div>' +
     '</div>'
   );
   sfx("ring"); buzz([40, 100, 40, 100, 40]);
-  later(function(){ bindSlider(); }, 60);
-  later(function(){ if (S.phase === "w3in") toast("向右拖动圆钮接听", { dur: 2400 }); }, 1200);
+  later(function(){ if (S.phase === "w3in") toast("点“接听”或“挂断”", { dur: 2200 }); }, 1200);
 }
 
 /* 独立核实通道 */
@@ -2469,12 +3080,29 @@ function showVerifyChannel(){
 goHome();
 later(function(){ if (S.phase === "home") toast("点微信，看看谁在找你", { dur: 2600 }); }, 2200);
 
+/* ---------- 微信未读提醒：统一状态（进入会话即清零，重开由 newState 复位） ---------- */
+function WX_UNREAD_INIT(){ return { w1: 3, w2: 1, w3: 0 }; }
+function wxU(k){
+  if (!S || !S.unread) S.unread = WX_UNREAD_INIT();
+  var v = S.unread[k];
+  return (typeof v === "number" && v > 0) ? v : 0;
+}
+function wxUnreadTotal(){ return wxU("w1") + wxU("w2") + wxU("w3"); }
+function wxMarkRead(k){
+  if (!k) return 0;
+  if (!S || !S.unread) S.unread = WX_UNREAD_INIT();
+  var before = wxU(k);
+  S.unread[k] = 0;
+  return before;
+}
+
 /* ======================= v3 状态机 / 反馈层 / 手势补丁 ======================= */
 function newState(){
   return {
     phase: "boot", stage: 0, trust: 100, trustHistory: [100],
     clues: [], records: [], done: {}, flags: {},
     balance: 0, cheated: false, breaches: [],
+    unread: WX_UNREAD_INIT(),
     startTs: Date.now(), timer: null, callTimer: null, lastAct: ""
   };
 }
@@ -2631,6 +3259,3129 @@ setStage = function(html){
 
 /* ---------- 启动 ---------- */
 bindGestures();
+
+</script>
+<script>
+
+/* =====================================================================
+   v4 原生交互层：把"点选项"改造成真实 App 操作
+   —— 键盘输入 / 长按菜单 / 拖拽 / 内置浏览器 / 系统权限弹窗 / 滑动接听
+   —— 拨号盘 / 金额键盘 / 通知中心 / 控制中心 / 手势返回 / 图标抖动
+   全部挂在原有状态机（S / take / feedbackStage）之上，判定语义不变
+   ===================================================================== */
+(function(){
+"use strict";
+
+var ACT = {};                  /* 原生动作表 */
+var NAV = [];                  /* 页面返回栈 */
+var JIG = false;               /* 桌面抖动模式 */
+var lastSfx = 0;
+
+/* 幽灵点击拦截：遮罩在触摸后立即生成时，浏览器补发的 click 会误触 */
+function ghostGuard(el){ el.__t0 = Date.now(); return el; }
+window.__gStart = 0;
+document.addEventListener("touchstart", function(){ window.__gStart = Date.now(); }, true);
+function ghostPhantom(el){ return !!(el && el.__t0 && (Date.now() - el.__t0) < 340); }
+
+/* ------------------------------ 小工具 ------------------------------ */
+function esc2(s){
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c];
+  });
+}
+function q1(s){ return document.querySelector(s); }
+function qa(s){ return document.querySelectorAll(s); }
+function rm(el){ if (el && el.parentNode) el.parentNode.removeChild(el); }
+function now(){ return Date.now(); }
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+
+function tick(){
+  if (now() - lastSfx < 40) return;
+  lastSfx = now();
+  try { sfx("click"); } catch(e){}
+}
+function buzzSoft(ms){ try { buzz(ms || 8); } catch(e){} }
+
+/* ------------------------------ 软键盘 ------------------------------ */
+var KB = { mode: "", host: null, disp: null, val: "", max: 26, onSend: null, preds: [], goText: "发送", raw: false };
+
+var QROWS = [
+  ["1","2","3","4","5","6","7","8","9","0"],
+  ["q","w","e","r","t","y","u","i","o","p"],
+  ["a","s","d","f","g","h","j","k","l"],
+  ["z","x","c","v","b","n","m"]
+];
+var DROWS = [["1","2","3"],["4","5","6"],["7","8","9"]];
+
+function kbHtml(){
+  var h = "";
+  if (KB.preds.length){
+    h += '<div class="pred">';
+    for (var i = 0; i < KB.preds.length; i++){
+      h += '<div class="pd" data-kp="' + i + '">' + esc2(KB.preds[i]) + '</div>';
+    }
+    h += '</div>';
+  }
+  if (KB.mode === "digits"){
+    for (var r = 0; r < 3; r++){
+      h += '<div class="krow">';
+      for (var c = 0; c < 3; c++) h += '<div class="k" data-kk="' + DROWS[r][c] + '">' + DROWS[r][c] + '</div>';
+      h += '</div>';
+    }
+    h += '<div class="krow"><div class="k wide" data-kk="del">删除</div>' +
+         '<div class="k" data-kk="0">0</div>' +
+         '<div class="k go" data-kk="go">' + esc2(KB.goText) + '</div></div>';
+  } else {
+    for (var r2 = 0; r2 < QROWS.length; r2++){
+      h += '<div class="krow">';
+      for (var c2 = 0; c2 < QROWS[r2].length; c2++){
+        h += '<div class="k" data-kk="' + QROWS[r2][c2] + '">' + QROWS[r2][c2] + '</div>';
+      }
+      h += '</div>';
+    }
+    h += '<div class="krow"><div class="k wide" data-kk="del">删除</div>' +
+         '<div class="k" data-kk=" ">空格</div>' +
+         '<div class="k go" data-kk="go">' + esc2(KB.goText) + '</div></div>';
+  }
+  return h;
+}
+
+function kbSync(ph){
+  if (!KB.disp) return;
+  if (KB.val) KB.disp.innerHTML = esc2(KB.val) + '<span class="cursor"></span>';
+  else KB.disp.innerHTML = '<span class="ph">' + esc2(ph || "请输入") + '</span><span class="cursor"></span>';
+}
+
+/* host 为 flex 容器（.chatwrap / .v4page），键盘作为最后一个 flex 子元素 */
+function kbOpen(host, opt){
+  kbClose(true);
+  KB.mode = opt.mode || "text";
+  KB.host = host;
+  KB.disp = opt.disp || null;
+  KB.val = opt.value || "";
+  KB.max = opt.max || 26;
+  KB.onSend = opt.onSend || null;
+  KB.preds = opt.preds || [];
+  KB.goText = opt.goText || "发送";
+  var kb = document.createElement("div");
+  kb.className = "v4kb";
+  kb.innerHTML = kbHtml();
+  host.appendChild(kb);
+  KB.el = kb;
+  kbSync(opt.ph);
+  kb.addEventListener("click", function(e){
+    var k = e.target.closest("[data-kk]");
+    var p = e.target.closest("[data-kp]");
+    if (p){
+      KB.val = KB.preds[+p.getAttribute("data-kp")] || "";
+      kbSync(opt.ph);
+      tick(); buzzSoft(6);
+      return;
+    }
+    if (!k) return;
+    var v = k.getAttribute("data-kk");
+    tick(); buzzSoft(6);
+    if (v === "del"){ KB.val = KB.val.slice(0, -1); kbSync(opt.ph); return; }
+    if (v === "go"){
+      var val = (KB.val || "").trim();
+      var cb = KB.onSend;
+      if (!val){ try { toast("还没输入内容", { kind: "info", dur: 1200 }); } catch(e){} return; }
+      kbClose();
+      if (cb) cb(val);
+      return;
+    }
+    if (v === " "){ KB.val += " "; kbSync(opt.ph); return; }
+    if (KB.val.length >= KB.max) return;
+    KB.val += v;
+    kbSync(opt.ph);
+  });
+  return kb;
+}
+function kbClose(silent){
+  var list = qa(".v4kb");
+  for (var i = 0; i < list.length; i++) rm(list[i]);
+  KB.el = null;
+  KB.disp = null;
+  if (!silent) KB.onSend = null;
+}
+
+/* ------------------------------ 弹层 ------------------------------ */
+function sheet(html){
+  var m = document.createElement("div");
+  m.className = "sheet-mask";
+  m.innerHTML = '<div class="sheet"><div class="grab"></div>' + html + '</div>';
+  stageEl.appendChild(m);
+  ghostGuard(m);
+  m.addEventListener("click", function(e){ if (ghostPhantom(m)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  m.addEventListener("click", function(e){
+    if (ghostPhantom(m)) return;
+    if (e.target === m) rm(m);
+  }, true);
+  tick(); buzzSoft(6);
+  return m;
+}
+function closeAllSheets(){
+  var a = qa(".sheet-mask");
+  for (var i = 0; i < a.length; i++) rm(a[i]);
+  var b = qa(".mask");
+  for (var j = 0; j < b.length; j++) rm(b[j]);
+  kbClose();
+}
+function sheetRow(label, act, cls){
+  return '<div class="srow pressable ' + (cls || "") + '" data-act="' + act + '">' + esc2(label) + '</div>';
+}
+
+/* ------------------------------ 真实时钟 ------------------------------ */
+var WEEK = "日一二三四五六";
+function realClock(){
+  var d = new Date();
+  var t = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  var sb = document.getElementById("sbClock");
+  if (sb) sb.textContent = t;
+  var hc = document.getElementById("v4homeClock");
+  if (hc) hc.textContent = t;
+  var hd = document.getElementById("v4date");
+  if (hd) hd.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + WEEK.charAt(d.getDay());
+  var bs = document.getElementById("sbTime");
+  if (bs) bs.textContent = t;
+}
+
+/* ------------------------------ 导航 ------------------------------ */
+function go(fn){
+  NAV.push(fn);
+  if (NAV.length > 14) NAV.shift();
+  fn();
+}
+function doBack(){
+  closeAllSheets();
+  if (JIG){ JIG = false; v4home(); return; }
+  var f = NAV.pop();
+  if (f){ tick(); buzzSoft(6); f(); }
+  else v4home();
+}
+
+/* ------------------------------ 系统手势 ------------------------------ */
+function bindV4Gestures(){
+  var sx = 0, sy = 0, mode = "", tracking = false;
+  appEl.addEventListener("touchstart", function(e){
+    var t = e.touches[0];
+    sx = t.clientX; sy = t.clientY;
+    var h = window.innerHeight, w = window.innerWidth;
+    if (sy < 44 && !q1(".v4nc.on")){ mode = (sx > w * 0.55) ? "cc" : "nc"; tracking = true; }
+    else if (sy > h - 30){ mode = "home"; tracking = true; }
+    else if (sx < 24 && NAV.length){ mode = "back"; tracking = true; }
+    else { tracking = false; }
+  }, { passive: true });
+  appEl.addEventListener("touchmove", function(e){
+    if (!tracking) return;
+    var t = e.touches[0];
+    if (mode === "nc" && t.clientY - sy > 74){ tracking = false; openNC(); }
+    else if (mode === "cc" && t.clientY - sy > 74){ tracking = false; openCC(); }
+    else if (mode === "home" && sy - t.clientY > 58){ tracking = false; kbClose(); JIG = false; v4home(); }
+    else if (mode === "back" && t.clientX - sx > 74){ tracking = false; doBack(); }
+  }, { passive: true });
+  appEl.addEventListener("touchend", function(){ tracking = false; }, { passive: true });
+}
+
+/* ------------------------------ 通知中心 ------------------------------ */
+function openNC(){
+  closeAllSheets();
+  var m = q1(".v4nc");
+  if (m){ rm(m); return; }
+  m = document.createElement("div");
+  m.className = "v4nc";
+  var d = new Date();
+  var items = "";
+  if (!S.done.d1){
+    items += '<div class="ncc" data-act="nc-wechat"><div class="ncn">微信 · 宝妈学生 日结兼职群</div>' +
+      '<div class="ncb">欢迎新人！首单垫付 300 返 360，名额还剩 3 个。</div>' +
+      '<div class="nct">' + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + '</div></div>';
+  }
+  items += '<div class="ncc" data-act="nc-none"><div class="ncn">信息 · 1069****</div>' +
+    '<div class="ncb">【售后理赔】您的订单异常，请点击链接办理退款，超时将无法处理。</div>' +
+    '<div class="nct">刚刚</div></div>';
+  items += '<div class="ncc" data-act="nc-none"><div class="ncn">系统</div>' +
+    '<div class="ncb">今日已为你拦截 12 条可疑短信、3 次陌生链接访问。</div>' +
+    '<div class="nct">今天</div></div>';
+  m.innerHTML = '<div class="nch"><span>' + (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" +
+    WEEK.charAt(d.getDay()) + '</span><span>通知中心</span></div>' + items +
+    '<div style="text-align:center;font-size:10.5px;color:#7c8494;padding-top:3px">下拉打开 · 上滑关闭</div>';
+  stageEl.appendChild(m);
+  setTimeout(function(){ m.classList.add("on"); }, 16);
+  tick(); buzzSoft(10);
+}
+
+/* ------------------------------ 控制中心 ------------------------------ */
+var CC = { wifi: true, bt: true, plane: false, torch: false };
+function openCC(){
+  closeAllSheets();
+  var m = q1(".v4cc");
+  if (m){ rm(m); return; }
+  m = document.createElement("div");
+  m.className = "v4cc";
+  function t(on, ic, lb, act){
+    return '<div class="cct ' + (on ? "on" : "off") + '" data-act="' + act + '"><span>' + ic + '</span>' +
+      '<span class="cl">' + lb + '</span></div>';
+  }
+  m.innerHTML =
+    '<div class="ccg">' +
+      t(CC.plane, "✈", "飞行", "cc-plane") +
+      t(CC.wifi, "◗", "无线", "cc-wifi") +
+      t(CC.bt, "ᛒ", "蓝牙", "cc-bt") +
+      t(CC.torch, "☀", "手电", "cc-torch") +
+      t(true, "🔒", "隐私", "cc-priv") +
+      t(!S.cheated, "🛡", "反诈", "cc-shield") +
+    '</div>' +
+    '<div class="ccsc">屏幕使用时间 2 小时 14 分 · 今日已识别 15 次风险操作</div>';
+  stageEl.appendChild(m);
+  setTimeout(function(){ m.classList.add("on"); }, 16);
+  tick(); buzzSoft(10);
+}
+
+/* ------------------------------ 桌面 ------------------------------ */
+function iconCell(act, label, svg, cls, badge){
+  return '<div class="hicon pressable" data-act="' + act + '" data-hold="icon-hold" data-label="' + label + '">' +
+    '<div class="gfx ' + cls + '">' + svg + '</div>' +
+    (badge ? '<span class="badge">' + badge + '</span>' : "") +
+    '<span class="lbl">' + label + '</span></div>';
+}
+
+function v4home(){
+  S.phase = "home";
+  hudShow(false);
+  setSysbar("dark");
+  kbClose();
+  closeAllSheets();
+  var tip = !S.done.d1 ? "点微信，看看谁在找你" :
+            (!S.done.d6 ? "通讯录 → 阿哲，可以回拨核实" : "电话 App 可以拨 96110");
+  var wxAll = wxUnreadTotal();
+  setStage(
+    '<div class="home" id="v4home">' +
+      '<div class="hclock"><div class="d" id="v4date">11月26日 星期四</div>' +
+        '<div class="t" id="v4homeClock">9:41</div><div class="w">多云 · 18℃ · 空气良</div></div>' +
+      '<div class="grid">' +
+        iconCell("open-wechat", "微信", ICON_WX, "ic-wx", wxAll ? String(wxAll) : "") +
+        iconCell("open-zq", "闪赚", ICON_BOLT, "ic-zq", "") +
+        iconCell("open-dial", "电话", ICON_PHONE, "ic-call", "") +
+        iconCell("open-sms", "信息", ICON_SMS, "ic-msg", "1") +
+        iconCell("open-wallet", "钱包", ICON_BOLT, "ic-gray", "") +
+        iconCell("open-contacts", "通讯录", ICON_PHONE, "ic-gray", "") +
+      '</div>' +
+      '<div class="tip">' + esc2(tip) + '</div>' +
+      '<div class="dock">' +
+        '<div class="hicon pressable" data-act="open-camera" data-hold="icon-hold" data-label="相机"><div class="gfx ic-gray" style="width:52px;height:52px">' + ICON_CAM + '</div></div>' +
+        '<div class="hicon pressable" data-act="open-dial" data-hold="icon-hold" data-label="电话"><div class="gfx ic-call" style="width:52px;height:52px">' + ICON_PHONE + '</div></div>' +
+        '<div class="hicon pressable" data-act="open-zq" data-hold="icon-hold" data-label="闪赚"><div class="gfx ic-gray" style="width:52px;height:52px">' + ICON_BOLT + '</div></div>' +
+      '</div>' +
+    '</div>'
+  );
+  realClock();
+  NAV = [];
+  later(function(){
+    if (S.phase !== "home") return;
+    banner({ app: "微信", title: "宝妈学生 日结兼职群", icon: ICON_WX, auto: false, act: "open-wechat",
+      body: "\"【日结】动动手指日入 300，做完当场结，带娃也能做。名额还剩 3 个。\"" });
+  }, 900);
+}
+
+/* 图标抖动（长按） */
+function enterJiggle(){
+  JIG = true;
+  var home = q1(".home");
+  if (!home) return;
+  home.classList.add("jiggle");
+  var cells = home.querySelectorAll(".hicon");
+  for (var i = 0; i < cells.length; i++){
+    var lb = cells[i].getAttribute("data-label") || "应用";
+    if (cells[i].querySelector(".delx")) continue;
+    var x = document.createElement("div");
+    x.className = "delx pressable";
+    x.setAttribute("data-act", "icon-del");
+    x.setAttribute("data-label", lb);
+    x.textContent = "×";
+    cells[i].appendChild(x);
+  }
+  var done = document.createElement("div");
+  done.className = "v4done pressable";
+  done.setAttribute("data-act", "jiggle-done");
+  done.textContent = "完成";
+  stageEl.appendChild(done);
+  buzzSoft(14); tick();
+}
+
+/* ------------------------------ 微信列表 ------------------------------ */
+function v4chatList(){
+  S.phase = "chatlist";
+  hudShow(false);
+  setSysbar("light");
+  kbClose();
+  closeAllSheets();
+  var rows = [
+    { av: "g1", t: "宝妈学生 日结兼职群", n: "486", unread: wxU("w1"), time: "刚刚", act: "enter-w1",
+      ms: "琳琳妈：【日结】日入300，做完当场结…" },
+    { av: "g3", t: "售后理赔 · 小周", n: "", unread: wxU("w2"), time: "09:38", act: "enter-w2",
+      ms: "您的理赔已通过，请尽快办理" },
+    { av: "g2", t: "阿哲", n: "", unread: wxU("w3"), time: "09:21", act: "enter-w3",
+      ms: "舅，在吗？急事找你" },
+    { av: "g4", t: "丰巢智能柜", n: "", unread: 0, time: "昨天", act: "enter-other",
+      ms: "您的包裹已放入A区12号柜" }
+  ];
+  var list = rows.map(function(r){
+    return '<div class="wx-row pressable" data-act="' + r.act + '">' +
+      '<div class="av ' + r.av + '">' + esc2(r.t.slice(0, 1)) +
+        (r.unread ? '<span class="numb">' + r.unread + '</span>' : '') + '</div>' +
+      '<div class="wx-ct"><div class="t1"><span class="nm">' + esc2(r.t) + (r.n ? ' (' + r.n + ')' : '') +
+        '</span><span class="tm">' + esc2(r.time) + '</span></div>' +
+      '<div class="ms">' + esc2(r.ms) + '</div></div></div>';
+  }).join("");
+  var unreadAll = wxUnreadTotal();
+  setStage(
+    '<div class="wx">' +
+      '<div class="wx-nav"><span class="bk pressable" data-act="back">‹ 微信' +
+        (unreadAll ? '<span class="wxbk">' + unreadAll + '</span>' : '') + '</span>' +
+        '<span class="wxttl" id="v4wxTtl">微信' + (unreadAll ? '(' + unreadAll + ')' : '') + '</span>' +
+        '<span class="rt">+</span></div>' +
+      '<div class="wx-tabs"><div class="on">微信</div><div>通讯录</div><div>发现</div><div>我</div></div>' +
+      '<div class="wx-list">' + list + '</div>' +
+      '<div class="actionbar" style="padding-top:10px">' +
+        '<div style="font-size:11px;color:#8e8e93;text-align:center;line-height:1.6">' +
+        '长按消息可拉黑 · 群聊右上角「⋯」里有群菜单</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+
+/* ===================== 第一关：刷单返利 · 群聊原生操作 ===================== */
+var W1 = { msgs: [], packet: false, pkdone: false, stage: 0, asked: false };
+
+function w1Push(cls, name, html, opt){
+  var o = (opt && typeof opt === "object") ? opt : {};
+  W1.msgs.push({ cls: cls, name: name, html: html, hold: o.hold, wide: o.wide, extra: o.extra || "" });
+}
+function w1Render(){
+  var h = '<div class="chatwrap" id="v4chat">' +
+    '<div class="appnav"><span class="bk2 pressable" data-act="back">‹</span>' +
+      '<div style="flex:1;min-width:0"><div class="ttl">宝妈学生 日结兼职群(486)</div>' +
+      '<div class="sub">群主：琳琳妈 · 未实名</div></div>' +
+      '<span class="ico pressable" data-act="w1-menu" style="font-size:19px;opacity:.75">⋯</span></div>' +
+    '<div class="chat" id="v4chatScroll">' + w1MsgHtml() + '</div>' +
+    '<div class="v4input"><div class="box" data-act="w1-focus"><span class="ph">发送消息…</span></div>' +
+      '<div class="snd dim">发送</div></div>' +
+  '</div>';
+  setStage(h);
+  var sc = q1("#v4chatScroll");
+  if (sc) sc.scrollTop = sc.scrollHeight;
+  NAV = [];
+}
+
+function w1MsgHtml(){
+  var out = "";
+  for (var i = 0; i < W1.msgs.length; i++){
+    var m = W1.msgs[i];
+    if (m.cls === "sys"){
+      out += '<div class="systip">' + m.html + '</div>';
+      continue;
+    }
+    var avc = m.cls === "me" ? "#3b82f6" : "#f97316";
+    out += '<div class="msg ' + m.cls + '"><div class="av2" style="background:' + avc + '">' +
+      esc2((m.name || "群").slice(0, 1)) + '</div><div class="bd ' + (m.wide ? "bdwide" : "") + '">' +
+      (m.name && m.cls !== "me" ? '<div class="nk">' + esc2(m.name) + '</div>' : '') +
+      '<div class="bub"' + (m.hold ? ' data-hold="' + m.hold + '"' : "") + '>' + m.html + '</div>' +
+      (m.extra || "") + '</div></div>';
+  }
+  return out;
+}
+
+function w1Add(html, me, name, opt){
+  W1.msgs.push({ cls: me ? "me" : "other", name: name || "琳琳妈", html: html,
+    hold: opt && opt.hold, wide: opt && opt.wide, extra: opt && opt.extra });
+  var sc = q1("#v4chatScroll");
+  if (sc){
+    sc.innerHTML = w1MsgHtml();
+    sc.scrollTop = sc.scrollHeight;
+  }
+}
+
+/* --- 进入群聊 --- */
+function v4w1(){
+  S.phase = "w1";
+  S.stage = 1;
+  setSysbar("light");
+  hudShow(false);
+  if (!S.timer) startClock();
+  W1 = { msgs: [], packet: false, pkdone: false, stage: 0, asked: false };
+  w1Push("sys", "", "你已加入群聊");
+  w1Push("other", "琳琳妈", "欢迎新人！【日结】点点手机就能做，一天 200-300，做完当场结。", { hold: "w1-block" });
+  w1Push("other", "群友 小雨", "我昨天做了 3 单，到账 268，截图在群相册 😄");
+  w1Push("other", "琳琳妈",
+    '<div style="font-size:13.5px;font-weight:600;margin-bottom:5px">任务 #A17 · 首单垫付</div>' +
+    '<div style="font-size:12.5px;line-height:1.7">垫付 300 元拍下商品，5 分钟内返 360 元（含佣金 60）。</div>' +
+    '<div class="co pressable" data-act="w1-check" data-hold="w1-cohold">' +
+      '<span class="cn">收款方：心意优选电商（个体户）</span><span class="arrow">查资质 ›</span></div>' +
+    '<div class="w1op"><div class="b1 pressable" data-act="w1-pay">立即垫付 300 元</div></div>',
+    { hold: "w1-block", wide: true });
+  w1Push("other", "琳琳妈", "首单名额只剩 2 个，要做的扣 1，我私发你收款码。", { hold: "w1-block" });
+  w1Render();
+  later(function(){
+    if (S.phase !== "w1" || W1.packet) return;
+    w1DropPacket();
+  }, 2600);
+}
+
+/* --- 群主发红包（第二关纠错点，也在这里做成真实操作） --- */
+function w1DropPacket(){
+  W1.packet = true;
+  w1Add('<div class="pkbub" data-act="w1-packet" data-hold="w1-pkhold">' +
+    '<span class="ico2">🧧</span><span><span class="pk-t">返利红包 · 360元</span>' +
+    '<span class="pk-s">点开领取，需先垫付</span></span></div>',
+    false, "琳琳妈", { hold: "w1-pkhold" });
+  try { banner({ app: "微信", title: "宝妈学生 日结兼职群", body: "琳琳妈 发了一个红包：返利 360 元" }); } catch(e){}
+}
+
+/* --- 聊天输入：真实打字发送 --- */
+function w1Focus(){
+  var host = q1(".chatwrap");
+  if (!host) return;
+  var box = q1(".v4input .box");
+  var preds = ["我不做，这是刷单", "先做后付可以吗", "垫付的钱怎么退"];
+  kbOpen(host, { mode: "text", disp: box, ph: "发送消息…", preds: preds, goText: "发送",
+    onSend: function(txt){ w1Send(txt); } });
+}
+
+function w1Send(txt){
+  var t = txt.toLowerCase();
+  w1Add(esc2(txt), true, "", {});
+  var yes = /不做|不干|退群|不垫付|拒绝|骗|刷单违法|no|nope|refuse|stop/.test(t) ||
+            /不做|不干|退群|不垫付|拒绝|骗|刷单/.test(txt);
+  var ask = /先做后付|垫付.*退|怎么退|返利|真不真/.test(txt);
+  later(function(){
+    if (/先做后付|怎么退|真不真|返利/.test(txt)){
+      w1Add("先做后付？我们这是正规平台任务，必须垫付才有返利。不想做就别占名额。", false, "琳琳妈", { hold: "w1-block" });
+      try { toast("对方拒绝先做后付", { kind: "warn" }); } catch(e){}
+    } else if (yes){
+      w1Add("不做就退群，别在这带节奏。", false, "琳琳妈", { hold: "w1-block" });
+      try { toast("群主开始限流你的消息", { kind: "warn" }); } catch(e){}
+      W1.nudge = true;
+      if (q1(".v4input .box")) q1(".v4input .box").innerHTML = '<span class="ph">发送消息…</span>';
+      try { sysNote("可以直接用右上角「⋯」退出这个群"); } catch(e){}
+    } else if (ask){
+      w1Add("放心，我们是平台担保交易，做完立刻结。要不要先来一单试试？", false, "琳琳妈", { hold: "w1-block" });
+    } else {
+      w1Add("在做任务呢，别闲聊，要做的扣 1。", false, "琳琳妈", { hold: "w1-block" });
+    }
+    var sc = q1("#v4chatScroll");
+    if (sc) sc.scrollTop = sc.scrollHeight;
+  }, 620);
+}
+
+/* --- 群菜单 --- */
+function w1Menu(){
+  sheet('<div style="text-align:center;font-size:12.5px;color:#8e8e93;padding:2px 0 10px">' +
+      '群聊信息 · 486 人 · 群主未实名</div>' +
+    '<div class="menubtn pressable" data-act="w1-complain"><span class="mi">⚑</span>投诉该群（涉诈/刷单）</div>' +
+    '<div class="menubtn pressable" data-act="w1-blockhost"><span class="mi">⊘</span>拉黑群主 琳琳妈</div>' +
+    '<div class="menubtn red pressable" data-act="w1-quit"><span class="mi">✕</span>退出群聊</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+/* --- 垫付确认（真实支付确认，不是选项题） --- */
+function w1Pay(){
+  closeAllSheets();
+  confirmDialog("确认垫付 300.00 元",
+    "收款方：心意优选电商（个体户）\n付款后不支持原路退回，需完成任务后返利。",
+    "确认支付", "取消", function(){
+      var rt = take("d1", "pay");
+      S.done.d1 = true;
+      S.done.d1 = true; S.flags.d1paid = true;
+      w1Add("已收款 300 元，正在给你派单…", false, "琳琳妈", { hold: "w1-block" });
+      feedbackStage(rt, function(){ goPacket(); });
+    });
+}
+
+function w1Advance(){
+  if (S.done.d2){
+    goW2();
+  } else {
+    w1Render();
+    if (W1.packet && !S.done.d2 && !q1('[data-act="w1-packet"]')) w1DropPacket();
+  }
+}
+function w1After(rt){ feedbackStage(rt, w1Advance); }
+
+/* --- 红包：点开拖拽场景 --- */
+function w1PacketScene(){
+  if (W1.pkscene || S.done.d2) return;
+  var scrim = document.createElement("div");
+  scrim.className = "v4scrim";
+  scrim.setAttribute("data-act", "packet-close");
+  stageEl.appendChild(scrim);
+
+  var dz1 = document.createElement("div");
+  dz1.className = "dz dz-claim pressable";
+  dz1.setAttribute("data-drop", "claim");
+  dz1.setAttribute("data-act", "drop:claim");
+  dz1.innerHTML = '<span class="dzi">↓</span><span>点这里 · 领取 360</span>';
+  stageEl.appendChild(dz1);
+
+  var dz2 = document.createElement("div");
+  dz2.className = "dz dz-trash pressable";
+  dz2.setAttribute("data-drop", "trash");
+  dz2.setAttribute("data-act", "drop:trash");
+  dz2.innerHTML = '<span class="dzi">⊘</span><span>点这里 · 不领取</span>';
+  stageEl.appendChild(dz2);
+
+  var hint = document.createElement("div");
+  hint.className = "v4pkhint";
+  hint.innerHTML = '点下面的按钮即可：<b>领取</b> 或 <b>不领取</b><br>也可长按红包选「不领取」';
+  stageEl.appendChild(hint);
+
+  var pk = document.createElement("div");
+  pk.className = "packet";
+  pk.setAttribute("data-drag", "packet");
+  pk.setAttribute("data-hold", "w1-pkhold");
+  pk.innerHTML = '<div class="pk-top"></div><div class="pk-amt">¥360</div>' +
+    '<div class="pk-tx">返利红包</div><div class="pk-hint">点下面的按钮</div>';
+  stageEl.appendChild(pk);
+  W1.pkscene = true;
+  tick(); buzzSoft(10);
+}
+
+function w1ClosePacket(){
+  var a = qa(".v4scrim, .v4pkhint, .packet, .dz");
+  for (var i = 0; i < a.length; i++) rm(a[i]);
+  W1.pkscene = false;
+}
+
+function w1PkMenu(){
+  sheet('<div style="font-size:12.5px;color:#8e8e93;padding:0 0 8px">返利红包 · 360元</div>' +
+    '<div class="menubtn pressable" data-act="w1-pk-open"><span class="mi">🧧</span>打开领取</div>' +
+    '<div class="menubtn red pressable" data-act="w1-pk-drop"><span class="mi">✕</span>不领取（退回）</div>' +
+    '<div class="menubtn pressable" data-act="w1-pk-drag"><span class="mi">⇱</span>打开红包面板（点按钮决定）</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+function w1PkClaim(){
+  closeAllSheets();
+  w1ClosePacket();
+  if (S.done.d2) return;
+  var r = take("d2", "claim");
+  S.done.d2 = true;
+  S.done.d2 = true; S.flags.d2claim = true;
+  feedbackStage(r, w1Advance);
+}
+function w1PkDrop(){
+  closeAllSheets();
+  w1ClosePacket();
+  if (S.done.d2) return;
+  var r = take("d2", "trash");
+  S.done.d2 = true;
+  S.done.d2 = true; S.flags.d2trash = true;
+  feedbackStage(r, w1Advance);
+}
+function w1PkHold(){
+  sheet('<div style="text-align:center;font-size:13px;color:#8e8e93;padding:2px 0 10px">' +
+      '返利红包 ¥360.00 · 需先垫付 300 元才能领</div>' +
+    '<div class="menubtn pressable" data-act="w1-pk-drop"><span class="mi">✕</span>不领取（退回）</div>' +
+    '<div class="menubtn pressable" data-act="w1-pk-open"><span class="mi">🧧</span>打开领取</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+/* --- 拉黑群主（长按消息） --- */
+function w1Block(){
+  sheet('<div style="text-align:center;font-size:13px;color:#8e8e93;padding:2px 0 12px">' +
+      '长按消息 · 琳琳妈</div>' +
+    '<div class="menubtn red pressable" data-act="w1-blockdo"><span class="mi">⊘</span>加入黑名单</div>' +
+    '<div class="menubtn pressable" data-act="w1-complain"><span class="mi">⚑</span>投诉此用户</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+function w1Quit(){
+  closeAllSheets();
+  confirmDialog("退出群聊",
+    "退出后将不再接收该群消息，群主也无法再私聊你。",
+    "退出并拉黑", "再想想", function(){
+      var rt = take("d1", "refuse");
+      S.done.d1 = true;
+      S.flags.w1block = true;
+      feedbackStage(rt, function(){ goPacket(); });
+    });
+}
+
+
+
+/* ===================== 第二关：假理赔 · 原生操作 ===================== */
+var W2 = { stage: 1, sms: [], browser: null, fld: 0, vals: { name: "", card: "", code: "" } };
+
+function v4sms(){
+  S.phase = "sms";
+  hudShow(false);
+  setSysbar("dark");
+  kbClose();
+  closeAllSheets();
+  var rows = [
+    { t: "1069****7281", m: "【心意优选】您的订单出现破损，可申请理赔，点击办理", n: 1, tm: "09:36", act: "w2-open1" },
+    { t: "丰巢智能柜", m: "您的包裹已放入 A 区 12 号柜，取件码 8821", n: 0, tm: "昨天", act: "none" },
+    { t: "10086", m: "您本月已使用流量 8.6G", n: 0, tm: "周一", act: "none" }
+  ];
+  var list = rows.map(function(r){
+    return '<div class="wx-row pressable" data-act="' + r.act + '">' +
+      '<div class="av g4" style="border-radius:50%">' + esc2(r.t.slice(0, 1)) + '</div>' +
+      '<div class="wx-ct"><div class="t1"><span class="nm">' + esc2(r.t) + '</span>' +
+      '<span class="tm">' + esc2(r.tm) + '</span></div>' +
+      '<div class="ms">' + esc2(r.m) + '</div></div></div>';
+  }).join("");
+  setStage(
+    '<div class="wx">' +
+      '<div class="wx-nav"><span class="bk pressable" data-act="back">‹ 信息</span>信息(1)<span class="rt">✎</span></div>' +
+      '<div class="wx-list">' + list + '</div>' +
+      '<div class="actionbar" style="padding-top:10px"><div style="font-size:11px;color:#8e8e93;' +
+      'text-align:center;line-height:1.6">点到号码里看短信内容 · 可直接回复 · 也可从官方 App 核实</div></div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function w2Thread(){
+  S.phase = "sms";
+  setSysbar("dark");
+  kbClose();
+  var link = (S.done.d3 || S.done.d3trap) ? w2LinkBubble() : "";
+  var official = S.done.d3 ? "" : (
+    '<div class="officialbar pressable" data-act="w2-official">' +
+      '<span class="oi">心意</span>' +
+      '<span class="ot"><b>心意优选 App</b><span>从官方 App 里查这笔订单</span></span>' +
+      '<span class="ob">去核实 ›</span></div>');
+  var body =
+    '<div class="sbub">【心意优选】尊敬的会员：您的订单 #2024112688210 在运输中出现破损，' +
+      '可申请 <b>3 倍赔付</b>。请于今日 24 点前办理，逾期作废。<span class="tm2">09:36</span></div>' +
+    (S.done.d3 ? "" : '<div class="sbub">如需人工协助，请回复本短信，客服会与您联系。' +
+      '<span class="tm2">09:36</span></div>') +
+    w2MyReplies() +
+    link + official;
+  setStage(
+    '<div class="smsthread">' +
+      '<div class="sms-head"><span class="bk2 pressable" data-act="back">‹ 信息</span>' +
+        '<div class="who"><b>1069****7281</b><span>未实名 · 境外接入</span></div>' +
+        '<span class="ico pressable" data-act="w2-smsmenu" style="font-size:18px">⋯</span></div>' +
+      '<div class="sms-body" id="w2body">' + body + '</div>' +
+      '<div class="v4input"><div class="box" data-act="w2-smsfocus"><span class="ph">回复短信…</span></div>' +
+        '<div class="snd dim">发送</div></div>' +
+    '</div>'
+  );
+  var b = q1("#w2body");
+  if (b) b.scrollTop = b.scrollHeight;
+  NAV = [];
+}
+
+function w2MyReplies(){
+  if (!W2.mine) return "";
+  return W2.mine.map(function(t){
+    return '<div class="sbub me">' + esc2(t) + '<span class="tm2">刚刚</span></div>';
+  }).join("");
+}
+
+function w2LinkBubble(){
+  return '<div class="sbub">【心意优选】退款通道已开启，请点击下方链接填写收款信息，' +
+    '30 分钟内有效：' +
+    '<div class="linkchip pressable" data-act="w2-openlink">' +
+      '<span class="lk"><b>https://xxyouxuan-refund.com/claim</b><span>网页链接 · 非官方域名</span></span>' +
+      '<span class="go2">打开</span></div>' +
+    '<span class="tm2">刚刚</span></div>' +
+    '<div class="sbub">理赔专员已添加您的微信，请通过验证。<span class="tm2">刚刚</span></div>';
+}
+
+/* 短信回复：真实输入 */
+function w2SmsFocus(){
+  var host = q1(".smsthread");
+  if (!host) return;
+  var box = q1(".v4input .box");
+  kbOpen(host, { mode: "text", disp: box, ph: "回复短信…", goText: "发送",
+    preds: ["订单后四位 8210", "我要投诉你们", "请官方给我回电"],
+    onSend: function(txt){ w2SmsSend(txt); } });
+}
+function w2SmsSend(txt){
+  W2.mine = W2.mine || [];
+  W2.mine.push(txt);
+  w2Thread();
+  var digits = (txt.match(/\d/g) || []).join("");
+  later(function(){
+    if (S.done.d3) {
+      try { toast("理赔短信已作废", { kind: "info" }); } catch(e){}
+      return;
+    }
+    if (digits.length >= 4 && /8210|后四|后 4/.test(txt.replace(/\s/g, "")) || digits.length === 4){
+      var rt = take("d3", "reply");
+      S.done.d3 = true;
+      S.done.d3trap = true;
+      W2.stage = 2;
+      feedbackStage(rt, function(){ w2AfterD3(); });
+    } else {
+      try { toast("对方未回复，短信通道繁忙", { kind: "warn", dur: 1600 }); } catch(e){}
+    }
+  }, 700);
+}
+
+/* 短信菜单 */
+function w2SmsMenu(){
+  sheet('<div style="text-align:center;font-size:12.5px;color:#8e8e93;padding:2px 0 10px">1069****7281</div>' +
+    '<div class="menubtn pressable" data-act="w2-official-btn"><span class="mi">⌕</span>在官方 App 里核实</div>' +
+    '<div class="menubtn pressable" data-act="w2-chatopen"><span class="mi">💬</span>联系理赔客服（微信）</div>' +
+    '<div class="menubtn red pressable" data-act="w2-smsreport"><span class="mi">⚑</span>举报此短信（12321）</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+/* 官方 App 核实 */
+function v4official(){
+  setSysbar("light");
+  setStage(
+    '<div class="wx">' +
+      '<div class="appnav"><span class="bk2 pressable" data-act="w2-back-sms">‹ 返回</span>' +
+        '<div style="flex:1;min-width:0;text-align:center"><div class="ttl">心意优选</div>' +
+        '<div class="sub">官方 App · 已实名认证</div></div><span class="ico pressable" data-act="none">⋯</span></div>' +
+      '<div class="scrollbody" style="padding:12px">' +
+        '<div class="fakepage" style="padding:0">' +
+          '<div class="fld"><div class="fl">订单 #2024112688210</div>' +
+            '<div class="fv" style="font-size:13px;letter-spacing:0">心意优选 · 保温杯套装 ×1 ｜ 已签收</div>' +
+            '<div class="fkp" style="color:#8e8e93">系统记录：无破损理赔申请，无退款通道</div></div>' +
+          '<div class="fld"><div class="fl">官方客服</div>' +
+            '<div class="fv" style="font-size:13px;letter-spacing:0">仅在本 App 内受理 · 不会用短信链接或私人微信联系你</div></div>' +
+        '</div>' +
+        '<button class="fsub pressable" style="background:linear-gradient(160deg,#ffa03d,#ff6d2a);box-shadow:none" ' +
+          'data-act="w2-official-chat">联系官方客服核实</button>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function w2OfficialChat(){
+  setStage(
+    '<div class="chatwrap">' +
+      '<div class="appnav"><span class="bk2 pressable" data-act="w2-back-official">‹</span>' +
+        '<div style="flex:1;text-align:center"><div class="ttl">官方客服</div>' +
+        '<div class="sub">工号 A8321 · 心意优选</div></div><span style="width:22px"></span></div>' +
+      '<div class="chat" id="w2oc">' +
+        '<div class="systip">你正在与官方客服对话</div>' +
+        '<div class="msg other"><div class="av2" style="background:#ff6d2a">官</div>' +
+          '<div class="bd"><div class="bub">您好，订单 #2024112688210 我这边查到已经正常签收，' +
+          '<b>没有任何破损理赔记录</b>，也没有开启退款通道。</div></div></div>' +
+        '<div class="msg other"><div class="av2" style="background:#ff6d2a">官</div>' +
+          '<div class="bd"><div class="bub">凡是短信里带链接、要求填银行卡和验证码的"理赔"，都是诈骗。' +
+          '请勿点击，建议直接举报该号码。</div></div></div>' +
+      '</div>' +
+      '<div class="v4input"><div class="box" data-act="w2-oc-done"><span class="ph">点这里完成核实并留存截图</span></div>' +
+        '<div class="snd pressable" data-act="w2-oc-done">完成</div></div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+/* 理赔客服（微信） */
+function v4w2chat(){
+  S.phase = "w2";
+  setSysbar("light");
+  kbClose();
+  var extra = "";
+  if (!S.done.d4 && S.done.d3){
+    extra += '<div class="sbub">链接发您了，点开填一下收款信息就给您打款。<span class="tm2">刚刚</span></div>';
+  }
+  if (!S.done.d5 && S.done.d4){
+    extra += '<div class="sbub">您填的卡号验证失败了，把手机屏幕共享给我，我远程帮您操作。' +
+      '<div class="officialbar pressable" data-act="d5-ask-share" style="box-shadow:none;border:.5px solid rgba(60,60,67,.14)">' +
+      '<span class="oi" style="background:linear-gradient(150deg,#4facfe,#2b6cf6)">屏</span>' +
+      '<span class="ot"><b>请求共享你的屏幕</b><span>第三方请求 · 可录制屏幕内容</span></span>' +
+      '<span class="ob">处理 ›</span></div><span class="tm2">刚刚</span></div>';
+  }
+  var body =
+    '<div class="systip">售后理赔 · 小周（个人微信 · 非企业号）</div>' +
+    '<div class="sbub">您好，我是心意优选理赔专员小周，您的订单破损理赔已通过。<span class="tm2">09:38</span></div>' +
+    (S.done.d3 ? '<div class="sbub">已为您登记，请尽快办理，超时作废。<span class="tm2">09:40</span></div>' : '') +
+    extra +
+    (W2.chatmine && W2.chatmine.length ? W2.chatmine.map(function(t){
+      return '<div class="sbub me">' + esc2(t) + '<span class="tm2">刚刚</span></div>';
+    }).join("") : "");
+  setStage(
+    '<div class="smsthread">' +
+      '<div class="sms-head"><span class="bk2 pressable" data-act="w2-chatback">‹ 微信</span>' +
+        '<div class="who"><b>售后理赔 · 小周</b><span>个人号 · 未认证</span></div>' +
+        '<span class="ico pressable" data-act="w2-chatmenu" style="font-size:18px">⋯</span></div>' +
+      '<div class="sms-body" id="w2cbody">' + body + '</div>' +
+      '<div class="v4input"><div class="box" data-act="w2-chatfocus"><span class="ph">发消息…</span></div>' +
+        '<div class="snd dim">发送</div></div>' +
+    '</div>'
+  );
+  var b = q1("#w2cbody");
+  if (b) b.scrollTop = b.scrollHeight;
+  NAV = [];
+}
+
+function w2ChatFocus(){
+  var host = q1(".smsthread");
+  if (!host) return;
+  var box = q1(".v4input .box");
+  kbOpen(host, { mode: "text", disp: box, ph: "发消息…", goText: "发送",
+    preds: ["我要工号，让官方给我回拨", "你教我怎么点，我自己来", "我核实过了，没有这笔理赔"],
+    onSend: function(txt){ w2ChatSend(txt); } });
+}
+function w2ChatSend(txt){
+  W2.chatmine = W2.chatmine || [];
+  W2.chatmine.push(txt);
+  var t = txt.replace(/\s/g, "");
+  var isCallback = /工号|回拨|官方电话|核实电话/.test(t);
+  var isTeach = /教我|我自己|你指导|自己点/.test(t);
+  var isDone = /核实过|没有这笔|查不到|假的|骗子/.test(t);
+  v4w2chat();
+  later(function(){
+    if (!S.done.d4 && isCallback){
+      var rt = take("d4", "callback");
+      S.done.d4 = true;
+      feedbackStage(rt, function(){ v4w2chat(); });
+    } else if (isTeach && !S.done.d5){
+      var rt2 = take("d5", "refuse_teach");
+      S.done.d5 = true;
+      feedbackStage(rt2, function(){ w2AfterD5(); });
+    } else if (isDone && !S.done.d3){
+      var rt3 = take("d3", "official");
+      S.done.d3 = true;
+      W2.stage = 2;
+      feedbackStage(rt3, function(){ w2AfterD3(); });
+    } else if (/共享|屏幕|验证码|卡号/.test(t) && !S.done.d3){
+      try { toast("对方回避了你的核实质问", { kind: "warn" }); } catch(e){}
+    } else {
+      try { toast("对方已读，没有回复", { kind: "info", dur: 1400 }); } catch(e){}
+    }
+  }, 640);
+}
+
+function w2ChatMenu(){
+  sheet('<div style="text-align:center;font-size:12.5px;color:#8e8e93;padding:2px 0 10px">售后理赔 · 小周</div>' +
+    '<div class="menubtn red pressable" data-act="w2-reportchat"><span class="mi">⚑</span>投诉 / 举报该账号</div>' +
+    '<div class="menubtn pressable" data-act="w2-blockchat"><span class="mi">⊘</span>加入黑名单</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+/* --- 内置浏览器 --- */
+function v4browser(){
+  setSysbar("dark");
+  kbClose();
+  var url = '<span class="bad">xxyouxuan-refund.com</span>';
+  setStage(
+    '<div class="v4browser">' +
+      '<div class="brbar"><span class="x pressable" data-act="w2-br-close">关闭</span>' +
+        '<div class="brurl" data-act="w2-br-url"><span class="lock">🔒</span>' +
+        '<span class="u">https://<span>' + url + '</span>/claim</span></div>' +
+        '<span class="brmenu pressable" data-act="w2-br-menu">⋯</span></div>' +
+      '<div class="brbody" id="w2br">' +
+        '<div class="fakepage">' +
+          '<div class="fh"><span class="lg">心意</span><div><b>心意优选 · 理赔中心</b>' +
+            '<span>订单 #2024112688210 · 3 倍赔付</span></div></div>' +
+          '<div class="fld act" data-act="w2-f0"><div class="fl">收款人姓名</div>' +
+            '<div class="fv" id="w2v0"><span class="ph2">请输入真实姓名</span></div></div>' +
+          '<div class="fld" data-act="w2-f1"><div class="fl">银行卡号</div>' +
+            '<div class="fv" id="w2v1"><span class="ph2">请输入 16-19 位卡号</span></div></div>' +
+          '<div class="fld" data-act="w2-f2"><div class="fl">短信验证码</div>' +
+            '<div class="fv" id="w2v2"><span class="ph2">请输入 6 位验证码</span></div></div>' +
+          '<div class="fkp">* 为保障资金安全，请填写完整信息，验证码仅用于身份核验</div>' +
+          '<button class="fsub" data-act="w2-submit">提交理赔申请</button>' +
+          '<div style="text-align:center;font-size:10px;color:#b0b0b4;margin-top:12px">' +
+          '该页面未备案 · 证书签发 12 天</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function w2Field(i){
+  var host = q1(".v4browser");
+  var disp = q1("#w2v" + i);
+  var names = ["姓名", "银行卡号", "短信验证码"];
+  var max = [8, 19, 6][i];
+  kbOpen(host, { mode: "digits", disp: disp, ph: names[i], max: max, goText: i < 2 ? "下一步" : "填好了",
+    value: W2.vals[["name", "card", "code"][i]] || "",
+    onSend: function(v){
+      W2.vals[["name", "card", "code"][i]] = v;
+      var el = q1("#w2v" + i);
+      if (el) el.textContent = v;
+      if (i < 2) w2Field(i + 1);
+    } });
+}
+
+function w2Submit(){
+  if (!W2.vals.card || !W2.vals.code){
+    try { toast("还有信息没填完", { kind: "warn" }); } catch(e){}
+    return;
+  }
+  confirmDialog("确认提交理赔申请",
+    "将把姓名、卡号 " + W2.vals.card.slice(-4).replace(/./g, "*") +
+    (W2.vals.card.slice(0, 4)) + " 与验证码一并提交给该网站。",
+    "确认提交", "取消", function(){
+      var rt = take("d4", "click");
+      S.done.d4 = true;
+      S.done.d4 = true;
+      W2.stage = 3;
+      kbClose();
+      feedbackStage(rt, function(){ w2AfterD4(); });
+    });
+}
+
+function w2BrMenu(){
+  sheet('<div style="text-align:center;font-size:12.5px;color:#8e8e93;padding:2px 0 10px">' +
+      'https://xxyouxuan-refund.com/claim</div>' +
+    '<div class="menubtn pressable" data-act="w2-br-url"><span class="mi">⌕</span>查看域名详情</div>' +
+    '<div class="menubtn red pressable" data-act="w2-br-report"><span class="mi">⚑</span>举报该网站（仿冒）</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+function w2Domain(){
+  var m = document.createElement("div");
+  m.className = "sheet-mask";
+  m.innerHTML = '<div class="sheet"><div class="grab"></div>' +
+    '<div style="font-size:14px;font-weight:600;margin-bottom:10px">域名核对</div>' +
+    '<div class="fld" style="margin-top:0"><div class="fl">官方域名</div>' +
+      '<div class="fv" style="color:#34c759">xxyouxuan.com</div></div>' +
+    '<div class="fld"><div class="fl">当前域名</div>' +
+      '<div class="fv" style="color:#ff3b30">xxyouxuan<span style="background:#ffe9e9">-refund</span>.com</div>' +
+      '<div class="fkp">多出的 “-refund” 让它变成另一个网站：注册 12 天、无备案、无主体。</div></div>' +
+    '<div class="btn-go pressable" data-act="w2-br-report" style="background:#ff3b30;box-shadow:none">举报并关闭</div>' +
+    '<div class="btn-go pressable" data-act="sheet-close" style="background:#f2f2f7;color:#111;box-shadow:none">先不关</div>' +
+    '</div>';
+  stageEl.appendChild(m);
+  ghostGuard(m);
+  m.addEventListener("click", function(e){ if (ghostPhantom(m)) return; if (e.target === m) rm(m); }, true);
+}
+
+/* --- 屏幕共享（真系统权限弹窗） --- */
+function w2Perm(){
+  var m = document.createElement("div");
+  m.className = "v4perm";
+  m.innerHTML = '<div class="card">' +
+    '<div class="pt"><b>“售后理赔 · 小周” 想要共享你的屏幕</b>' +
+    '<span>共享后，对方可以看到你屏幕上的所有内容，包括银行验证码、余额和聊天记录。</span></div>' +
+    '<div class="pr"><div class="pressable" data-act="d5-deny">不允许</div>' +
+    '<div class="no-strong pressable" data-act="d5-allow">允许</div></div></div>';
+  stageEl.appendChild(m);
+  ghostGuard(m);
+  m.addEventListener("click", function(e){ if (ghostPhantom(m)) { e.stopPropagation(); e.stopImmediatePropagation(); } }, true);
+  tick(); buzzSoft(14);
+}
+
+/* --- 阶段推进 --- */
+function w2AfterD3(){
+  W2.stage = 2;
+  v4sms();
+  later(function(){
+    try { banner({ app: "信息", title: "1069****7281", body: "退款通道已开启，请点击链接填写收款信息" }); } catch(e){}
+  }, 500);
+}
+function w2AfterD4(){
+  goK4();
+}
+function w2AfterD5(){
+  goK4();
+}
+
+
+
+/* ===================== 通用确认框 ===================== */
+function confirmDialog(title, body, okText, cancelText, onOk){
+  var m = document.createElement("div");
+  m.className = "v4perm";
+  m.innerHTML = '<div class="card">' +
+    '<div class="pt"><b>' + esc2(title) + '</b><span>' + esc2(body) + '</span></div>' +
+    '<div class="pr"><div class="pressable" data-ok="0">' + esc2(cancelText || "取消") + '</div>' +
+    '<div class="no-strong pressable" data-ok="1">' + esc2(okText || "确认") + '</div></div></div>';
+  stageEl.appendChild(m);
+  ghostGuard(m);
+  m.addEventListener("click", function(e){
+    if (ghostPhantom(m)) return;
+    var d = e.target.closest("[data-ok]");
+    if (!d) return;
+    var ok = d.getAttribute("data-ok") === "1";
+    rm(m);
+    tick();
+    if (ok && onOk) onOk();
+  }, true);
+  tick(); buzzSoft(10);
+  return m;
+}
+
+/* ===================== 第三关：AI 换脸来电 ===================== */
+var W3 = { chat: [], stage: 1, dialed: false };
+
+function v4w3chat(){
+  S.phase = "w3";
+  hudShow(false);
+  setSysbar("light");
+  kbClose();
+  var extra = "";
+  if (!S.done.d6){
+    extra = '<div class="sbub">舅，别在微信打字了，我给你打个视频，你看一眼就知道是我。' +
+      '<span class="tm2">09:21</span></div>' +
+      '<div class="sbub">📹 阿哲 邀请你视频通话' +
+      '<div class="officialbar pressable" data-act="w3-ring" style="box-shadow:none;border:.5px solid rgba(60,60,67,.14)">' +
+      '<span class="oi" style="background:linear-gradient(150deg,#5b8def,#3a5fd9)">▶</span>' +
+      '<span class="ot"><b>阿哲 的视频通话</b><span>对方正在等待</span></span>' +
+      '<span class="ob">接听 ›</span></div><span class="tm2">09:22</span></div>';
+  } else if (!S.done.d7){
+    extra = '<div class="sbub">舅，刚才信号不好，钱我这边急着交手术费，' +
+      '你直接转给帮我垫钱的朋友就行，他微信我推给你。' +
+      '<div class="officialbar pressable" data-act="w3-paycode" style="box-shadow:none;border:.5px solid rgba(60,60,67,.14)">' +
+      '<span class="oi" style="background:linear-gradient(150deg,#ffca5f,#ff9f2f)">码</span>' +
+      '<span class="ot"><b>王*强 的收款码</b><span>对方已实名 · 请核对姓名</span></span>' +
+      '<span class="ob">转账 ›</span></div><span class="tm2">09:30</span></div>';
+  }
+  setStage(
+    '<div class="smsthread">' +
+      '<div class="sms-head"><span class="bk2 pressable" data-act="w3-backlist">‹ 微信</span>' +
+        '<div class="who"><b>阿哲</b><span>常用联系人 · 已添加 6 年</span></div>' +
+        '<span class="ico pressable" data-act="w3-log" style="font-size:18px">⋯</span></div>' +
+      '<div class="sms-body" id="w3body">' +
+        '<div class="systip">今天 09:21</div>' +
+        '<div class="sbub">舅，在吗？急事找你。<span class="tm2">09:21</span></div>' +
+        extra +
+        (W3.chat.length ? W3.chat.map(function(t){
+          return '<div class="sbub me">' + esc2(t) + '<span class="tm2">刚刚</span></div>';
+        }).join("") : "") +
+      '</div>' +
+      '<div class="v4input"><div class="box" data-act="w3-focus"><span class="ph">发消息…</span></div>' +
+        '<div class="snd dim">发送</div></div>' +
+    '</div>'
+  );
+  var b = q1("#w3body");
+  if (b) b.scrollTop = b.scrollHeight;
+  NAV = [];
+}
+
+function w3Focus(){
+  var host = q1(".smsthread");
+  if (!host) return;
+  var box = q1(".v4input .box");
+  kbOpen(host, { mode: "text", disp: box, ph: "发消息…", goText: "发送",
+    preds: ["刚那 5000 你收到了吗", "我给你打电话", "你手机怎么一直打不通"],
+    onSend: function(t){
+      W3.chat.push(t);
+      v4w3chat();
+      if (!S.done.d6 && /5000|收到|是不是你|打电话/.test(t)){
+        later(function(){
+          var rt = take("d6", "ask");
+          S.done.d6 = true;
+          feedbackStage(rt, function(){ later(v4w3chat, 120); });
+        }, 600);
+      } else {
+        later(function(){ try { toast("对方没回，正在输入…", { kind: "info", dur: 1500 }); } catch(e){} }, 500);
+      }
+    } });
+}
+
+/* --- 全屏来电：按钮接听 / 挂断 --- */
+function v4ring(){
+  S.phase = "ring";
+  setSysbar("light");
+  kbClose();
+  setStage(
+    '<div class="v4ring">' +
+      '<div class="rt1">视频通话邀请</div>' +
+      '<div class="rname">阿哲</div>' +
+      '<div class="rsub">来自通讯录 · 常用联系人</div>' +
+      '<div class="rav">哲</div>' +
+      '<div class="rwarn">画面里的人，真的是他吗？<br>接听或挂断，都可以往下做。</div>' +
+      '<div class="rbtn2">' +
+        '<div class="rb rej pressable" data-act="call-reject">✕ 挂断</div>' +
+        '<div class="rb acc pressable" data-act="call-answer">☎ 接听</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function bindRingSlider(){
+  var slots = qa("[data-ring]");
+  for (var i = 0; i < slots.length; i++){
+    (function(slot){
+      var kind = slot.getAttribute("data-ring");
+      var knob = slot.querySelector(".knob2");
+      var active = false, sx = 0;
+      function down(e){
+        var t = e.touches ? e.touches[0] : e;
+        active = true; sx = t.clientX;
+        knob.style.transition = "none";
+        buzzSoft(8);
+      }
+      function move(e){
+        if (!active) return;
+        var t = e.touches ? e.touches[0] : e;
+        var w = slot.getBoundingClientRect().width - 56;
+        var d = kind === "accept" ? (t.clientX - sx) : (sx - t.clientX);
+        var x = Math.max(0, Math.min(w, d));
+        knob.style.left = (5 + (kind === "accept" ? x : -x)) + "px";
+        if (d > w * 0.62){ active = false; knob.style.transition = ""; fire(kind); }
+      }
+      function up(){
+        if (!active) return;
+        active = false;
+        knob.style.transition = "left .2s";
+        knob.style.left = "5px";
+      }
+      function fire(k){
+        if (k === "accept") w3Accept(); else w3Reject();
+      }
+      slot.addEventListener("touchstart", down, { passive: true });
+      slot.addEventListener("touchmove", move, { passive: true });
+      slot.addEventListener("touchend", up, { passive: true });
+      slot.addEventListener("mousedown", down);
+      slot.addEventListener("mousemove", move);
+      slot.addEventListener("mouseup", up);
+      /* 点击兜底 */
+      slot.addEventListener("click", function(e){
+        if (Date.now() - (slot.__lastMove || 0) < 400) return;
+        fire(kind);
+      });
+    })(slots[i]);
+  }
+}
+
+function v4call(){
+  S.phase = "call";
+  setSysbar("light");
+  kbClose();
+  setStage(
+    '<div class="vcall">' +
+      '<div class="face"><div class="blob"></div></div>' +
+      '<div class="vtop">阿哲 · 视频通话中 00:12<br>' +
+        '<span style="font-size:11px;color:rgba(255,255,255,.45)">画面边缘有轻微抖动</span></div>' +
+      '<div class="vchat" id="vchat">' +
+        '<div class="vbub">舅！我出事了，撞了人，现在在医院，手术费还差 5000，你先给我转过来。</div>' +
+        '<div class="vbub">别问了，赶紧的，医生在催。</div>' +
+        (W3.callchat || []).map(function(t,i){
+          return '<div class="vbub me">' + esc2(t) + '</div>' +
+            (i === W3.callchat.length - 1 ? '<div class="vbub">舅你别闹，先转钱，信号不好。</div>' : '');
+        }).join("") +
+      '</div>' +
+      '<div class="vinput"><div class="bx" data-act="w3-callinput">发消息问问…</div></div>' +
+      '<div class="vbtns">' +
+        '<div class="vbtn pressable" data-act="w3-callpay">转账</div>' +
+        '<div class="vbtn hang pressable" data-act="w3-hang">挂断</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function w3CallInput(){
+  var host = q1(".vcall");
+  if (!host) return;
+  var disp = q1(".vcall .vinput .bx");
+  kbOpen(host, { mode: "text", disp: disp, ph: "发消息问问…", goText: "发送",
+    preds: ["你还记得去年咱俩在哪吃的饭", "你先发条语音", "我给你打回来"],
+    onSend: function(t){
+      W3.callchat = W3.callchat || [];
+      W3.callchat.push(t);
+      v4call();
+      later(function(){
+        if (S.done.d6) return;
+        var rt = take("d6", "ask");
+        S.done.d6 = true;
+        feedbackStage(rt, function(){ later(function(){ v4calllog(); }, 100); });
+      }, 620);
+    } });
+}
+
+function w3CallPay(){
+  confirmDialog("在通话中转出 ¥5000.00",
+    "视频里的人正在催。转出后，钱会在 2 小时内到账，无法撤回。",
+    "立即转出", "先不转", function(){
+      var rt = take("d6", "pay");
+      S.done.d6 = true;
+      feedbackStage(rt, function(){ later(v4w3chat, 120); });
+    });
+}
+
+function w3Hang(){
+  tick(); buzzSoft(10);
+  v4calllog();
+}
+
+function w3Accept(){
+  tick(); buzzSoft(14);
+  v4call();
+}
+
+function w3Reject(){
+  tick(); buzzSoft(12);
+  v4calllog();
+}
+
+/* --- 通话记录：可回拨 --- */
+function v4calllog(){
+  S.phase = "calllog";
+  setSysbar("light");
+  kbClose();
+  setStage(
+    '<div class="logpage">' +
+      '<div class="appnav"><span class="bk2 pressable" data-act="w3-backlist">‹ 返回</span>' +
+        '<div style="flex:1;text-align:center"><div class="ttl">最近通话</div>' +
+        '<div class="sub">今天</div></div><span style="width:22px"></span></div>' +
+      '<div class="scrollbody" style="padding:12px">' +
+        '<div class="logrow"><span class="li">📹</span>' +
+          '<span class="lt"><b>阿哲</b><span>视频来电 · ' + (S.done.d6 ? "已结束" : "未接") +
+          ' · 09:22</span></span>' +
+          '<span class="lb pressable" data-act="w3-callback">回拨</span></div>' +
+        '<div class="logrow"><span class="li">☎</span>' +
+          '<span class="lt"><b>阿哲（手机号 138****6621）</b><span>通讯录里存的号码</span></span>' +
+          '<span class="lb pressable" data-act="w3-callback">回拨</span></div>' +
+        '<div style="font-size:11px;color:#8e8e93;line-height:1.7;padding:6px 4px">' +
+          '回拨用的是你自己手机里存的号码，不是对方给的任何联系方式。</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function w3Callback(){
+  setSysbar("dark");
+  setStage(
+    '<div class="vcall" style="background:#0d1018">' +
+      '<div class="vtop" style="margin-top:26px">正在呼叫 阿哲…<br>' +
+        '<span style="font-size:11px;color:rgba(255,255,255,.45)">138****6621 · 通讯录号码</span></div>' +
+      '<div class="vchat" id="cbchat" style="margin-top:auto">' +
+        '<div class="vbub">喂？舅？（背景音是电视）</div>' +
+      '</div>' +
+      '<div class="vbtns"><div class="vbtn hang pressable" data-act="w3-cbfinish">挂断</div></div>' +
+    '</div>'
+  );
+  later(function(){
+    var c = q1("#cbchat");
+    if (c) c.innerHTML += '<div class="vbub me">刚那 5000 是你让我转的吗？</div>' +
+      '<div class="vbub">5000？我没给你打过视频啊，我手机一直在充电。</div>' +
+      '<div class="vbub">舅你别转，那是骗子！我这就过去找你。</div>';
+  }, 1100);
+}
+
+function w3CbFinish(){
+  if (S.done.d6){ v4w3chat(); return; }
+  var rt = take("d6", "callback");
+  S.done.d6 = true;
+  feedbackStage(rt, function(){ later(v4w3chat, 120); });
+}
+
+/* --- 转账页：真实金额键盘 --- */
+function v4transfer(){
+  S.phase = "transfer";
+  setSysbar("light");
+  kbClose();
+  setStage(
+    '<div class="v4amt">' +
+      '<div class="appnav"><span class="bk2 pressable" data-act="w3-backlist">‹ 返回</span>' +
+        '<div style="flex:1;text-align:center"><div class="ttl">转账</div>' +
+        '<div class="sub">微信支付</div></div><span style="width:22px"></span></div>' +
+      '<div class="scrollbody" style="padding:2px 0 8px">' +
+        '<div class="amtcard">' +
+          '<div class="who3"><span class="av3">王</span>' +
+            '<div><b>王*强</b><span>对方已实名 · 尾号 6621</span></div></div>' +
+          '<div class="big pressable" id="amtShow" data-act="w3-amount"><span class="cur">¥</span><span class="ph3" id="amtVal">0.00</span></div>' +
+          '<div class="rnote">转账说明：手术费</div>' +
+        '</div>' +
+        '<div class="amtgo pressable" data-act="w3-confirm">确认转账</div>' +
+        '<div style="text-align:center;font-size:10.5px;color:#8e8e93;padding:0 20px;line-height:1.7">' +
+          '收款人和你要找的人，是同一个人吗？</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+
+function w3Amount(){
+  var host = q1(".v4amt");
+  var disp = q1("#amtVal");
+  kbOpen(host, { mode: "digits", disp: disp, ph: "输入金额", max: 6, goText: "下一步",
+    value: W3.amt || "", onSend: function(v){ W3.amt = v; w3Confirm(); } });
+}
+
+function w3Confirm(){
+  var amt = W3.amt || "5000";
+  var m = document.createElement("div");
+  m.className = "v4perm";
+  m.innerHTML = '<div class="card" style="width:84%">' +
+    '<div class="pt" style="text-align:left;padding:16px 16px 10px">' +
+      '<b style="font-size:15px">请核对收款人</b>' +
+      '<div style="margin-top:10px;background:#fff;border-radius:11px;padding:12px;' +
+        'border:.5px solid rgba(60,60,67,.14);text-align:left">' +
+        '<div style="font-size:12px;color:#8e8e93">收款人姓名</div>' +
+        '<div style="font-size:17px;font-weight:600;color:#ff3b30;margin-top:2px">王*强</div>' +
+        '<div style="font-size:11px;color:#8e8e93;margin-top:8px">你要转账的人是「阿哲」，' +
+          '他不姓王。</div></div>' +
+      '<div style="font-size:16px;font-weight:600;margin-top:12px;text-align:center">¥' + esc2(amt) + '.00</div>' +
+    '</div>' +
+    '<div class="pr" style="flex-direction:column">' +
+      '<div class="pressable" data-v7="verify" style="border-bottom:.5px solid rgba(60,60,67,.2);' +
+        'border-left:none;color:#0a84ff;font-weight:600">取消转账，直接打给他本人</div>' +
+      '<div class="pressable" data-v7="voice" style="border-left:none;color:#0a84ff">先让他发条语音再决定</div>' +
+      '<div class="pressable" data-v7="transfer" style="border-left:none;color:#ff3b30">确认转给王*强</div>' +
+    '</div></div>';
+  stageEl.appendChild(m);
+  m.addEventListener("click", function(e){
+    var d = e.target.closest("[data-v7]");
+    if (!d) return;
+    var k = d.getAttribute("data-v7");
+    rm(m);
+    tick();
+    var rt = take("d7", k);
+    feedbackStage(rt, function(){
+      if (k === "verify"){ v4dial(); }
+      else if (k === "voice"){ v4dial(); }
+      else { v4dial(); }
+    });
+  }, true);
+  tick(); buzzSoft(12);
+}
+
+/* ===================== 收尾：拨号盘 96110 + 止付 ===================== */
+function v4dial(){
+  S.phase = "dial";
+  hudShow(false);
+  setSysbar("dark");
+  kbClose();
+  var stop = (W3.dialed && !S.done.d8) ?
+    '<div class="stopcard"><span class="si">银</span>' +
+      '<span class="st2"><b>工商银行 · 一键止付</b><span>为该笔转账申请紧急止付</span></span>' +
+      '<span class="sb2 pressable" data-act="d8-stop">止付</span></div>' : "";
+  setStage(
+    '<div class="v4dial">' +
+      '<div class="vtop" style="text-align:center;font-size:11px;color:rgba(255,255,255,.45);' +
+        'padding-bottom:4px">电话 · 拨号</div>' +
+      stop +
+      '<div class="dnum" id="dialNum"><span class="ph4">输入号码</span></div>' +
+      '<div class="dpad">' +
+        [["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],
+         ["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]].map(function(k){
+          return '<div class="dkey pressable" data-key="' + k[0] + '">' + k[0] +
+            '<small>' + k[1] + '</small></div>';
+        }).join("") +
+      '</div>' +
+      '<div class="dcall">' +
+        '<div class="r pressable" data-act="d8-msg">✉</div>' +
+        '<div class="g pressable" data-act="d8-call">☎</div>' +
+        '<div class="r pressable" data-act="d8-del">⌫</div>' +
+      '</div>' +
+      '<div style="text-align:center;font-size:10.5px;color:rgba(255,255,255,.4);' +
+        'padding:4px 16px 2px;line-height:1.6">被骗后的黄金 10 分钟：96110 ＋ 银行止付</div>' +
+    '</div>'
+  );
+  NAV = [];
+  bindDialPad();
+}
+
+function bindDialPad(){
+  var host = q1(".v4dial");
+  if (!host) return;
+  host.addEventListener("click", function(e){
+    var k = e.target.closest("[data-key]");
+    if (!k) return;
+    W3.num = (W3.num || "") + k.getAttribute("data-key");
+    paintDial();
+    tick(); buzzSoft(6);
+  }, true);
+}
+
+function paintDial(){
+  var d = q1("#dialNum");
+  if (!d) return;
+  var n = W3.num || "";
+  d.innerHTML = n ? esc2(n) : '<span class="ph4">输入号码</span>';
+}
+
+function d8Del(){
+  W3.num = (W3.num || "").slice(0, -1);
+  paintDial();
+}
+
+function d8Call(){
+  var n = (W3.num || "").replace(/\D/g, "");
+  if (!n){ try { toast("先输入号码", { kind: "info" }); } catch(e){} return; }
+  if (n === "96110"){
+    W3.dialed = true;
+    v4call9110();
+    return;
+  }
+  try { toast("这个号码不在本次案例里", { kind: "info" }); } catch(e){}
+}
+
+function v4call9110(){
+  setStage(
+    '<div class="vcall" style="background:#0e1a12">' +
+      '<div class="vtop" style="margin-top:26px">96110 · 反诈专线<br>' +
+        '<span style="font-size:11px;color:rgba(255,255,255,.45)">正在接通…</span></div>' +
+      '<div class="vchat" id="cbchat" style="margin-top:auto">' +
+        '<div class="vbub">您好，96110 反诈专线。</div>' +
+      '</div>' +
+      '<div class="vbtns"><div class="vbtn hang pressable" data-act="d8-hang">挂断</div></div>' +
+    '</div>'
+  );
+  later(function(){
+    var c = q1("#cbchat");
+    if (c) c.innerHTML += '<div class="vbub me">我可能被骗了，刚转出去 5000。</div>' +
+      '<div class="vbub">别挂，现在立刻做三件事：一是联系银行申请止付，二是把转账记录、' +
+      '聊天记录全部截图保存，三是到就近派出所报案。</div>' +
+      '<div class="vbub">十分钟内止付，钱有机会拦在中转账户里。</div>';
+  }, 1000);
+}
+
+function d8Hang(){
+  v4dial();
+  try { toast("接线员已记录，请立刻联系银行止付", { kind: "warn", dur: 2200 }); } catch(e){}
+}
+
+function d8Stop(){
+  if (S.done.d8) return;
+  var rt = take("d8", "police");
+  S.done.d8 = true;
+  feedbackStage(rt, function(){ goResult(); });
+}
+
+function d8Msg(){
+  sheet('<div style="text-align:center;font-size:12.5px;color:#8e8e93;padding:2px 0 10px">' +
+      '给阿哲发消息</div>' +
+    '<div class="menubtn pressable" data-act="d8-askfriend"><span class="mi">💬</span>' +
+      '「刚那 5000 你收到了吗？」</div>' +
+    '<div class="menubtn pressable" data-act="d8-stop"><span class="mi">⇄</span>' +
+      '还是先止付（联系银行）</div>' +
+    '<div class="menubtn pressable" data-act="sheet-close" style="justify-content:center;color:#8e8e93">取消</div>');
+}
+
+function d8AskFriend(){
+  if (S.done.d8) return;
+  closeAllSheets();
+  var rt = take("d8", "askfriend");
+  S.done.d8 = true;
+  feedbackStage(rt, function(){ goResult(); });
+}
+
+/* ===================== 动作分发 ===================== */
+var OLD_ACT = window.__act;
+
+window.__act = function(act, el, info){
+  /* 来电：按钮接听 / 挂断（替代原滑动） */
+  if (act === "call-answer"){ tick(); buzzSoft(14); v4call(); return; }
+  if (act === "call-reject"){ tick(); buzzSoft(12); v4calllog(); return; }
+  /* v4 通用 */
+  if (act === "back"){ doBack(); return; }
+  if (act === "sheet-close"){ closeAllSheets(); return; }
+  if (act === "none"){ tick(); return; }
+  if (act === "jiggle-done"){ JIG = false; v4home(); return; }
+  if (act === "icon-hold"){ enterJiggle(); return; }
+  if (act === "icon-del"){
+    var lb = el && el.getAttribute("data-label");
+    toast("「" + lb + "」是系统应用，不能卸载", { kind: "warn" });
+    return;
+  }
+  if (act === "dblzoom"){
+    if (el) showZoom(el.getAttribute("data-zoom") || el.textContent);
+    return;
+  }
+  if (act === "open-wechat"){ v4chatList(); return; }
+  if (act === "open-sms"){ v4sms(); return; }
+  if (act === "open-dial"){ v4dial(); return; }
+  if (act === "open-contacts" || act === "open-wallet" || act === "open-camera" || act === "open-zq"){
+    toast("这个 App 和本案无关", { kind: "info" }); return;
+  }
+
+  /* 第一关 */
+  if (act === "enter-w1"){ wxMarkRead("w1"); v4w1(); return; }
+  if (act === "w1-focus"){ w1Focus(); return; }
+  if (act === "w1-menu"){ w1Menu(); return; }
+  if (act === "w1-complain"){
+    closeAllSheets();
+    if (S.done.d1){ goPacket(); return; }
+    if (S.flags.d1checked){
+      feedbackStage({ c: { tag: "smart", label: "举报该群",
+        result: "你把聊天记录、收款方信息和话术一起提交给了平台，群被限制发言。\n那个 360 元的返利红包，还躺在聊天列表里。",
+        clue: null }, real: 0 }, function(){ goPacket(); });
+      return;
+    }
+    var rC = take("d1", "check");
+    S.flags.d1checked = true;
+    feedbackStage(rC, function(){ goPacket(); });
+    return;
+  }
+  if (act === "w1-quit"){ w1Quit(); return; }
+  if (act === "w1-blockhost"){ w1Block(); return; }
+  if (act === "w1-blockdo"){ w1Block(); return; }
+  if (act === "w1-packet"){ w1PkMenu(); return; }
+  if (act === "w1-pk-open"){ w1PkClaim(); return; }
+  if (act === "w1-pk-drag"){ closeAllSheets(); w1PacketScene(); return; }
+  if (act === "packet-close"){ w1ClosePacket(); return; }
+  if (act === "w1-pkhold"){ w1PkHold(); return; }
+  if (act === "w1-pk-drop"){ w1PkDrop(); return; }
+  if (act === "w1-pay"){ w1Pay(); return; }
+  if (act === "w1-check"){
+    if (S.flags.d1checked){ toast("已经查过：企业信用系统查无此主体", { kind: "info" }); return; }
+    var rChk = take("d1", "check");
+    S.flags.d1checked = true;
+    var coEl = (el && el.closest) ? el.closest(".co") : null;
+    if (coEl){
+      coEl.classList.add("checked");
+      var arEl = coEl.querySelector(".arrow");
+      if (arEl) arEl.textContent = "查无此主体 ›";
+    }
+    feedbackStage(rChk, null);
+    return;
+  }
+  if (act === "drop:claim"){
+    w1ClosePacket();
+    if (S.done.d2) return;
+    var rClaim = take("d2", "claim");
+    S.done.d2 = true;
+    S.done.d2 = true;
+    feedbackStage(rClaim, w1Advance);
+    return;
+  }
+  if (act === "drop:trash"){
+    w1ClosePacket();
+    if (S.done.d2) return;
+    var rT = take("d2", "trash");
+    S.done.d2 = true;
+    S.done.d2 = true; S.flags.d2trash = true;
+    feedbackStage(rT, w1Advance);
+    return;
+  }
+
+  /* 第二关 */
+  if (act === "enter-w2"){ wxMarkRead("w2"); v4sms(); return; }
+  if (act === "w2-open1"){ w2Thread(); return; }
+  if (act === "w2-smsfocus"){ w2SmsFocus(); return; }
+  if (act === "w2-smsmenu"){ w2SmsMenu(); return; }
+  if (act === "w2-smsreport"){
+    closeAllSheets();
+    toast("已向 12321 举报该短信", { kind: "ok" });
+    return;
+  }
+  if (act === "w2-official" || act === "w2-official-btn"){ closeAllSheets(); v4official(); return; }
+  if (act === "w2-back-sms"){ w2Thread(); return; }
+  if (act === "w2-official-chat"){ w2OfficialChat(); return; }
+  if (act === "w2-back-official"){ v4official(); return; }
+  if (act === "w2-oc-done"){
+    if (S.done.d3){ w2AfterD3Done(); return; }
+    var r3 = take("d3", "official");
+    S.done.d3 = true;
+    S.done.d3 = true;
+    W2.stage = 2;
+    feedbackStage(r3, function(){ goK4(); });
+    return;
+  }
+  if (act === "w2-chatopen"){ closeAllSheets(); v4w2chat(); return; }
+  if (act === "w2-chatfocus"){ w2ChatFocus(); return; }
+  if (act === "w2-chatmenu"){ w2ChatMenu(); return; }
+  if (act === "w2-chatback"){ v4chatList(); return; }
+  if (act === "w2-reportchat"){
+    closeAllSheets();
+    if (S.done.d5){ toast("已举报该账号", { kind: "ok" }); return; }
+    if (!S.done.d5 && S.done.d4){
+      var r5 = take("d5", "refuse_report");
+      S.done.d5 = true;
+      W2.stage = 4;
+      feedbackStage(r5, function(){ w2AfterD5(); });
+      return;
+    }
+    toast("已收到你的举报，正在核实", { kind: "ok" });
+    return;
+  }
+  if (act === "w2-blockchat"){
+    closeAllSheets();
+    var rt6 = take("d3", "wechat");
+    S.done.d3 = true;
+    S.done.d3 = true;
+    W2.stage = 2;
+    feedbackStage(rt6, function(){ w2AfterD3(); });
+    return;
+  }
+  if (act === "w2-openlink"){ v4browser(); return; }
+  if (act === "w2-br-close"){ v4sms(); return; }
+  if (act === "w2-br-menu"){ w2BrMenu(); return; }
+  if (act === "w2-br-url"){ closeAllSheets(); w2Domain(); return; }
+  if (act === "w2-br-report"){
+    closeAllSheets();
+    if (S.done.d4) return;
+    var r4r = take("d4", "report");
+    S.done.d4 = true;
+    S.done.d4 = true;
+    W2.stage = 3;
+    feedbackStage(r4r, function(){ w2AfterD4(); });
+    return;
+  }
+  if (act === "w2-f0"){ w2Field(0); return; }
+  if (act === "w2-f1"){ w2Field(1); return; }
+  if (act === "w2-f2"){ w2Field(2); return; }
+  if (act === "w2-submit"){ w2Submit(); return; }
+  if (act === "d5-ask-share"){
+    var pm = q1(".v4perm");
+    if (pm) return;
+    w2Perm();
+    return;
+  }
+  if (act === "d5-allow"){
+    var pa = q1(".v4perm");
+    if (pa) rm(pa);
+    if (S.done.d5) return;
+    var r5a = take("d5", "share");
+    S.done.d5 = true;
+    S.done.d5 = true;
+    W2.stage = 4;
+    feedbackStage(r5a, function(){ w2AfterD5(); });
+    return;
+  }
+  if (act === "d5-deny"){
+    var pd = q1(".v4perm");
+    if (pd) rm(pd);
+    if (S.done.d5) return;
+    var r5d = take("d5", "refuse_report");
+    S.done.d5 = true;
+    S.done.d5 = true;
+    W2.stage = 4;
+    feedbackStage(r5d, function(){ w2AfterD5(); });
+    return;
+  }
+
+  /* 第三关 */
+  if (act === "enter-w3"){ wxMarkRead("w3"); v4w3chat(); return; }
+  if (act === "w3-ring"){ v4ring(); return; }
+  if (act === "w3-focus"){ w3Focus(); return; }
+  if (act === "w3-backlist"){ v4chatList(); return; }
+  if (act === "w3-log"){ v4calllog(); return; }
+  if (act === "w3-callback"){ w3Callback(); return; }
+  if (act === "w3-cbfinish"){ w3CbFinish(); return; }
+  if (act === "w3-callinput"){ w3CallInput(); return; }
+  if (act === "w3-callpay"){ w3CallPay(); return; }
+  if (act === "w3-hang"){ w3Hang(); return; }
+  if (act === "w3-paycode"){ v4transfer(); return; }
+  if (act === "w3-amount"){ w3Amount(); return; }
+  if (act === "w3-confirm"){ w3Confirm(); return; }
+  if (act === "d8-call"){ d8Call(); return; }
+  if (act === "d8-del"){ d8Del(); return; }
+  if (act === "d8-hang"){ d8Hang(); return; }
+  if (act === "d8-stop"){ d8Stop(); return; }
+  if (act === "d8-msg"){ d8Msg(); return; }
+  if (act === "d8-askfriend"){ d8AskFriend(); return; }
+  if (act === "replay"){
+    W1 = { msg: [], mine: [], packet: false, pkscene: false, resolved: false };
+    W2 = { stage: 1, sms: [], browser: null, fld: 0, vals: { name: "", card: "", code: "" }, mine: null, chatmine: null };
+    W3 = { chat: [], stage: 1, dialed: false, num: "", amt: "", callchat: [] };
+    if (S) S.unread = WX_UNREAD_INIT();
+    if (typeof OLD_ACT === "function"){ OLD_ACT(act, el, info); return; }
+    try { window.__S = S; } catch(e){}
+    v4home(); return;
+  }
+  if (typeof OLD_ACT === "function") OLD_ACT(act, el, info);
+};
+
+/* 第二关：已核实时重复点击 */
+function w2AfterD3Done(){
+  goK4();
+}
+
+/* 上滑回桌面：若停留在拨号页且未处置，视为放弃处置 */
+var _v4homeBase = v4home;
+v4home = function(){
+  if (S.phase === "dial" && !S.done.d8 && !S.done.d7pass){
+    var rt = take("d8", "ignore");
+    S.done.d8 = true;
+    feedbackStage(rt, function(){ goResult(); });
+    return;
+  }
+  _v4homeBase();
+};
+
+/* ===================== 启动 ===================== */
+bindV4Gestures();
+v4home();
+setInterval(function(){ realClock(); }, 5000);
+realClock();
+later(function(){ if (S.phase === "home"){ try { toast("点微信，看看谁在找你", { dur: 2600 }); } catch(e){} } }, 2200);
+
+/* =====================================================================
+   K6 —— 第 4~8 关（虚假投资理财 / 网络贷款 / 冒充公检法 / 游戏账号 / 快递理赔）
+   独立 phase：inv·invsel / loansms / copcall / gamechat / kdperm
+   全部沿用原生拟真交互（群聊+键盘、内置浏览器+地址栏、来电滑动、权限弹窗、拨号盘）
+   ===================================================================== */
+/* =====================================================================
+   K6：第 4~8 关（虚假投资理财 / 网络贷款先交费 / 冒充公检法 /
+        游戏账号交易 / 快递理赔）
+   —— 全部沿用原生 App 交互：聊天流+输入、内置浏览器地址栏、来电接听、
+      拨号盘、系统权限弹窗、键盘输入
+   ===================================================================== */
+var K6S = {
+  invShot: false, invRep: false, invIcp: false, invAmt: "",
+  loanVals: ["", "", ""], loanSub: false,
+  num: "", d7Talk: 0, d7Check: false
+};
+
+var K6CSS = '<style>' +
+'.k6page{position:absolute;inset:0;display:flex;flex-direction:column;background:#ededed;}' +
+'.k6nav{flex:none;display:flex;align-items:center;gap:6px;padding:9px 12px;background:rgba(237,237,237,.97);border-bottom:.5px solid rgba(0,0,0,.12);}' +
+'.k6bk{flex:none;font-size:14px;color:#007aff;padding:2px 2px 2px 0;}' +
+'.k6ttl{flex:1;min-width:0;text-align:center;}' +
+'.k6ttl b{display:block;font-size:14px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+'.k6ttl span{display:block;font-size:10px;color:#8e8e93;margin-top:1px;}' +
+'.k6ico{flex:none;font-size:19px;color:#111;opacity:.7;padding:0 4px;}' +
+'.k6chat{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 18px;overscroll-behavior:contain;touch-action:pan-y;}' +
+'.k6time{text-align:center;font-size:10.5px;color:#8e8e93;margin:4px 0 14px;}' +
+'.k6msg{display:flex;gap:8px;margin-bottom:13px;align-items:flex-start;}' +
+'.k6msg.me{flex-direction:row-reverse;}' +
+'.k6av{flex:none;width:32px;height:32px;border-radius:5px;background:#b9b9be;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;}' +
+'.k6av.c1{background:#d97706;}.k6av.c2{background:#0ea5e9;}.k6av.c3{background:#7c3aed;}.k6av.c4{background:#059669;}' +
+'.k6col{max-width:76%;display:flex;flex-direction:column;align-items:flex-start;}' +
+'.k6msg.me .k6col{align-items:flex-end;}' +
+'.k6name{font-size:10px;color:#8e8e93;margin:0 0 3px 2px;}' +
+'.k6bub{background:#fff;border-radius:6px;padding:9px 11px;font-size:13px;line-height:1.58;color:#111;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.045);}' +
+'.k6msg.me .k6bub{background:#95ec69;}' +
+'.k6link{display:block;background:#f7f7f7;border-radius:6px;padding:9px 10px;margin-top:7px;}' +
+'.k6link b{display:block;font-size:12px;color:#1a1a1a;font-weight:500;}' +
+'.k6link span{display:block;font-size:10.5px;color:#8e8e93;margin-top:2px;}' +
+'.k6link i{font-style:normal;color:#c1121f;}' +
+'.k6img{width:150px;height:88px;border-radius:5px;background:linear-gradient(135deg,#fde68a,#fca5a5);display:flex;align-items:center;justify-content:center;font-size:11px;color:#7c2d12;margin-top:6px;}' +
+'.k6in{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f7f7f7;border-top:.5px solid rgba(0,0,0,.1);}' +
+'.k6box{flex:1;min-width:0;background:#fff;border-radius:8px;padding:8px 10px;font-size:13px;color:#c7c7cc;}' +
+'.k6box.on{color:#111;}' +
+'.k6snd{flex:none;font-size:13px;color:#07c160;opacity:.55;}' +
+'.k6br{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;z-index:30;}' +
+'.k6addr{flex:none;display:flex;align-items:center;gap:7px;padding:8px 10px;background:#f1f1f4;border-bottom:.5px solid rgba(0,0,0,.12);}' +
+'.k6url{flex:1;min-width:0;background:#fff;border-radius:8px;padding:6px 9px;font-size:11px;color:#3a3a3c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+'.k6url .bad{color:#c1121f;background:#ffe4e6;border-radius:3px;padding:0 3px;margin-left:3px;}' +
+'.k6x{flex:none;font-size:13px;color:#007aff;padding:0 3px;}' +
+'.k6warn{flex:none;background:#fff7ed;border-bottom:.5px solid #fed7aa;color:#9a3412;font-size:10.5px;padding:6px 11px;line-height:1.5;}' +
+'.k6brbody{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 26px;overscroll-behavior:contain;touch-action:pan-y;}' +
+'.k6brbody h3{font-size:17px;margin:0 0 4px;color:#111;}' +
+'.k6brbody h4{font-size:12px;margin:16px 0 4px;color:#111;}' +
+'.k6brbody p{font-size:12.5px;color:#4b5563;line-height:1.72;margin:7px 0;}' +
+'.k6brbody .em{color:#c1121f;font-weight:600;}' +
+'.k6field{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e5e7eb;border-radius:8px;padding:11px;margin:9px 0;font-size:13px;color:#c7c7cc;background:#fafafa;}' +
+'.k6field.on{color:#111;background:#fff;}' +
+'.k6field span{font-size:11px;color:#9ca3af;}' +
+'.k6btn{display:block;width:100%;text-align:center;background:#c1121f;color:#fff;border-radius:9px;padding:13px;font-size:14px;font-weight:600;margin-top:15px;border:none;}' +
+'.k6btn.gh{background:#fff;color:#374151;border:1px solid #e5e7eb;font-weight:500;}' +
+'.k6tip{font-size:10.5px;color:#9ca3af;line-height:1.65;margin-top:11px;}' +
+'.k6call{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,#1c1c1e,#2c2c2e 55%,#111);color:#fff;padding:64px 24px 30px;z-index:30;}' +
+'.k6call .nm{font-size:22px;font-weight:300;letter-spacing:.5px;text-align:center;}' +
+'.k6call .no{font-size:13px;color:rgba(255,255,255,.62);margin-top:9px;}' +
+'.k6call .st{font-size:12px;color:rgba(255,255,255,.5);margin-top:12px;letter-spacing:.4px;}' +
+'.k6call .sp{flex:1;display:flex;align-items:center;justify-content:center;}' +
+'.k6call .k6av2{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.075);box-shadow:0 0 0 1px rgba(255,255,255,.06) inset;display:flex;align-items:center;justify-content:center;font-size:44px;color:rgba(255,255,255,.45);}' +
+'.k6call .row{display:flex;gap:56px;align-items:flex-start;}' +
+'.k6call .ab{width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px;}' +
+'.k6call .ab.no{background:#ff3b30;}.k6call .ab.yes{background:#34c759;}' +
+'.k6call .lb{font-size:11px;color:rgba(255,255,255,.72);text-align:center;margin-top:7px;}' +
+'.k6call .mini{display:flex;gap:26px;margin-bottom:26px;}' +
+'.k6call .mb{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:19px;}' +
+'.k6call .mlb{font-size:10px;color:rgba(255,255,255,.7);text-align:center;margin-top:5px;width:52px;}' +
+'.k6call .sl{width:100%;max-width:250px;margin:0 auto;}' +
+'.k6dial{position:absolute;inset:0;display:flex;flex-direction:column;background:#f2f2f7;padding:8px 22px 18px;z-index:30;justify-content:center;overflow-y:auto;}' +
+'.k6dial .top{flex:none;text-align:center;font-size:12px;color:#8e8e93;padding:6px 0 2px;}' +
+'.k6dial .num{flex:none;text-align:center;font-size:27px;letter-spacing:2px;height:40px;color:#111;overflow:hidden;}' +
+'.k6dial .grid{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;align-content:center;max-height:340px;}' +
+'.k6key{height:54px;border-radius:27px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;color:#111;}' +
+'.k6key span{font-size:8px;letter-spacing:1.5px;color:#8e8e93;margin-top:-1px;}' +
+'.k6dial .bot{flex:none;display:flex;gap:16px;align-items:center;justify-content:center;padding-top:4px;}' +
+'.k6dial .call{position:relative;inset:auto;width:58px;height:58px;border-radius:50%;background:#34c759;color:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;}' +
+'.k6dial .hint{flex:none;text-align:center;font-size:10.5px;color:#8e8e93;padding:8px 0 0;line-height:1.6;}' +
+'.k6perm{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:70;}' +
+'.k6perm .card{width:288px;background:rgba(250,250,252,.98);border-radius:16px;overflow:hidden;}' +
+'.k6perm .pt{padding:19px 18px 12px;font-size:15px;font-weight:600;color:#111;line-height:1.45;text-align:center;}' +
+'.k6perm .pd{font-size:12px;color:#6b7280;line-height:1.65;padding:0 18px 15px;text-align:center;}' +
+'.k6perm .prow{display:flex;border-top:.5px solid rgba(60,60,67,.18);}' +
+'.k6perm .pbtn{flex:1;padding:13px;font-size:15px;color:#007aff;text-align:center;}' +
+'.k6perm .pbtn.b{font-weight:600;border-left:.5px solid rgba(60,60,67,.18);}' +
+'.k6mask{position:absolute;inset:0;background:rgba(0,0,0,.34);display:flex;flex-direction:column;justify-content:flex-end;z-index:80;}' +
+'.k6sheet{background:#f7f7f7;border-radius:14px 14px 0 0;overflow:hidden;padding-bottom:9px;}' +
+'.k6sh{text-align:center;font-size:11px;color:#8e8e93;padding:11px 16px 8px;}' +
+'.k6row{padding:14px 16px;font-size:14px;color:#111;background:#fff;border-bottom:.5px solid #ededed;text-align:center;}' +
+'.k6row.rd{color:#c1121f;}.k6row.cc{color:#007aff;font-weight:500;}' +
+'.k6cancel{margin-top:8px;padding:14px;text-align:center;font-size:14px;color:#007aff;background:#fff;font-weight:500;}' +
+'</style>';
+
+/* ---------- 通用小件 ---------- */
+function k6Page(nav, body, foot){
+  return K6CSS + '<div class="k6page">' + nav + '<div class="k6chat" id="k6body">' + body +
+    '</div>' + (foot || '') + '</div>';
+}
+function k6Nav(bk, title, sub, menuAct){
+  return '<div class="k6nav">' +
+    (bk ? '<span class="k6bk pressable" data-act="' + bk + '">‹ 返回</span>' : '<span class="k6bk"></span>') +
+    '<div class="k6ttl"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' +
+    (menuAct ? '<span class="k6ico pressable" data-act="' + menuAct + '">⋯</span>' : '<span class="k6ico"></span>') +
+    '</div>';
+}
+function k6Msg(o){
+  return '<div class="k6msg pressable">' +
+    '<div class="k6av ' + (o.c || '') + '">' + (o.av || '') + '</div>' +
+    '<div class="k6col">' + (o.name ? '<div class="k6name">' + o.name + '</div>' : '') +
+      '<div class="k6bub">' + o.txt + '</div></div></div>';
+}
+function k6Me(txt){ return k6Msg({ me: true, av: '我', c: 'c4', txt: txt }).replace('class="k6msg pressable"', 'class="k6msg me pressable"'); }
+function k6LinkCard(act, title, sub, bad){
+  return '<div class="k6link pressable" data-act="' + act + '">' +
+    '<b>' + title + '</b><span>' + (bad ? '<i>⚠ </i>' : '') + sub + '</span></div>';
+}
+function k6Mask(rows, cancelAct){
+  return '<div class="k6mask pressable" data-act="k6-none">' +
+    '<div class="k6sheet" onclick="event.stopPropagation()">' + rows +
+    '<div class="k6cancel pressable" data-act="' + (cancelAct || 'k6-close') + '">取消</div></div></div>';
+}
+function k6OpenMask(html){
+  var old = q1('.k6mask');
+  if (old) rm(old);
+  var d = document.createElement('div');
+  d.innerHTML = html;
+  var node = d.firstChild;
+  var host = q1('#stage') || document.body;
+  host.appendChild(node);
+  return node;
+}
+function k6CloseMask(){ var m = q1('.k6mask'); if (m) rm(m); }
+
+/* ================= 第 4 关：虚假投资理财（inv） ================= */
+function k6InvGroup(){
+  S.phase = "inv"; kbClose(); hudShow(false); setSysbar("light");
+  var body =
+    '<div class="k6time">今天 13:48</div>' +
+    k6Msg({ av: '陈', c: 'c1', name: '陈老师', txt: '内部通道今天最后一次开放。<br>配资 1:3，T+1 可提现，只对老学员放。<br>名额就这几个，别到处说。' }) +
+    k6Msg({ av: '雅', c: 'c2', name: '小雅', txt: '昨天进了 2 万，今天到账 2 万 6。<div class="k6img">收益截图</div>' }) +
+    k6Msg({ av: '陈', c: 'c1', name: '陈老师', txt: '通道入口在下面，注册时填邀请码 8861。' +
+      k6LinkCard('k6-inv-open', 'zhengxin-inner.vip · 内部通道', '<i>⚠ </i>非官方域名 · 未备案', true) }) +
+    k6Msg({ av: '强', c: 'c3', name: '老张', txt: '陈老师，这个能加大吗？我这边还能凑 5 万。' }) +
+    k6Msg({ av: '陈', c: 'c1', name: '陈老师', txt: '今天名额满了就关门，想做的抓紧。' });
+  setStage(k6Page(
+    k6Nav('k6-inv-back', '内部建仓群(486)', '陈老师 · 群聊 · 今日新增 63 人', 'k6-inv-menu'),
+    body,
+    '<div class="k6in"><div class="k6box" data-act="k6-inv-focus"><span>发消息…</span></div>' +
+      '<div class="k6snd">发送</div></div>'
+  ));
+  var b = q1('#k6body'); if (b) b.scrollTop = b.scrollHeight;
+  NAV = [];
+}
+function k6InvFocus(){
+  var host = q1('.k6page'); if (!host) return;
+  var box = q1('.k6box'); if (!box) return;
+  kbOpen(host, { mode: "text", disp: box, ph: "发消息…", goText: "发送",
+    preds: ["你们有证券业务资质吗", "我先查一下这个域名", "我退了"],
+    onSend: function(txt){
+      var b = q1('#k6body');
+      if (b){
+        var me = document.createElement('div');
+        me.className = 'k6msg me pressable';
+        me.innerHTML = '<div class="k6av c4">我</div><div class="k6col"><div class="k6bub">' + esc2(txt) + '</div></div>';
+        b.appendChild(me);
+        b.scrollTop = b.scrollHeight;
+      }
+      later(function(){
+        var rr = q1('#k6body');
+        if (!rr || S.phase !== 'inv') return;
+        var re = document.createElement('div');
+        re.className = 'k6msg pressable';
+        re.innerHTML = '<div class="k6av c1">陈</div><div class="k6col"><div class="k6name">陈老师</div>' +
+          '<div class="k6bub">别问那么多，跟着做就行。要不要我拉你进小群带单？</div></div>';
+        rr.appendChild(re); rr.scrollTop = rr.scrollHeight;
+      }, 1100);
+    } });
+}
+function k6InvMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">群聊设置</div>' +
+    '<div class="k6row pressable" data-act="k6-inv-shot">保存聊天截图取证</div>' +
+    '<div class="k6row rd pressable" data-act="k6-inv-report">投诉该群（诈骗）</div>' +
+    '<div class="k6row rd pressable" data-act="k6-inv-quit">退出并拉黑该群</div>'
+  ));
+}
+function k6InvShot(){
+  k6CloseMask();
+  K6S.invShot = true;
+  toast("已保存 7 张聊天截图到相册", { kind: "ok" });
+  later(function(){ if (S.phase === 'inv') toast("截图里能看到收益图、邀请码、收款信息", { dur: 2200 }); }, 1200);
+}
+function k6InvReport(){
+  k6CloseMask();
+  if (!K6S.invShot){ toast("投诉需要聊天记录作为证据，先截图", { kind: "info", dur: 2200 }); return; }
+  K6S.invRep = true;
+  toast("已提交投诉：涉嫌虚假投资理财", { kind: "ok" });
+}
+function k6InvQuit(){
+  k6CloseMask();
+  if (!K6S.invShot){
+    k6OpenMask(k6Mask(
+      '<div class="k6sh">还没保存任何证据</div>' +
+      '<div class="k6row" style="line-height:1.6;font-size:12.5px;color:#6b7280;text-align:left">' +
+      '退出后群聊记录、群公告、转账信息会一起清空，追都追不回来。</div>' +
+      '<div class="k6row cc pressable" data-act="k6-inv-shot">先去截图取证</div>'
+    ));
+    return;
+  }
+  if (!K6S.invRep){
+    k6OpenMask(k6Mask(
+      '<div class="k6sh">截图有了，还差一步</div>' +
+      '<div class="k6row" style="line-height:1.6;font-size:12.5px;color:#6b7280;text-align:left">' +
+      '只退出不投诉，这个群还会换个名字去骗下一个人。</div>' +
+      '<div class="k6row cc pressable" data-act="k6-inv-report">先投诉该群</div>' +
+      '<div class="k6row rd pressable" data-act="k6-inv-quit2">还是直接退出</div>'
+    ));
+    return;
+  }
+  k6Judge("d4", "quit", goK5, k6InvGroup);
+}
+function k6InvQuit2(){ k6CloseMask(); k6Judge("d4", "check", k6InvGroup, k6InvGroup); }
+function k6InvBrowser(){
+  S.phase = "invsel"; kbClose();
+  var host = K6CSS +
+    '<div class="k6br">' +
+      '<div class="k6addr"><span class="k6x pressable" data-act="k6-inv-back2">‹</span>' +
+        '<span class="k6url pressable" data-act="k6-inv-url">🔒 zhengxin-inner.vip/join?code=8861' +
+        '<span class="bad">未备案</span></span>' +
+        '<span class="k6x pressable" data-act="k6-inv-brmenu">⋯</span></div>' +
+      '<div class="k6warn">此网站未通过实名核验 · 银行与证券机构不会通过此类页面收款</div>' +
+      '<div class="k6brbody">' +
+        '<h3>征信内部通道</h3>' +
+        '<p>邀请码 <b>8861</b> 已核验 · 今日通道剩余 <span class="em">3 席</span></p>' +
+        '<div class="k6field" data-act="k6-inv-amt" id="k6iv0"><span>入金金额（元）</span><span>点击输入</span></div>' +
+        '<h4>配资规则</h4>' +
+        '<p>1:3 配资，T+1 可提现，通道不设风控审核，盈利按 3:7 分成。</p>' +
+        '<p style="font-size:11px;color:#9ca3af">*内部通道为特批业务，请勿对外传播，避免名额被占用。</p>' +
+        '<button class="k6btn pressable" data-act="k6-inv-pay">确认入金</button>' +
+        '<button class="k6btn gh pressable" data-act="k6-inv-back2">返回群聊</button>' +
+        '<div class="k6tip">证书签发于 6 天前 · 域名注册于 2026-11-22 · ICP 备案查询无记录</div>' +
+      '</div>' +
+    '</div>';
+  setStage(host);
+  NAV = [];
+}
+function k6InvAmt(){
+  var host = q1('.k6br'); if (!host) return;
+  var f = q1('#k6iv0'); if (!f) return;
+  var sp = f.querySelector('span:last-child');
+  kbOpen(host, { mode: "text", disp: sp, ph: "0", goText: "确认",
+    preds: ["30000", "50000", "80000"],
+    onSend: function(v){
+      var val = String(v || "").replace(/[^\d]/g, "");
+      K6S.invAmt = val;
+      sp.textContent = val + " 元";
+      sp.style.color = "#111";
+      f.className = 'k6field on';
+    } });
+}
+function k6InvPay(){
+  kbClose();
+  if (!K6S.invAmt){ toast("先填入金金额", { kind: "info" }); k6InvAmt(); return; }
+  k6Judge("d4", "pay", k6InvGroup, k6InvGroup);
+}
+function k6InvUrl(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">网站信息</div>' +
+    '<div class="k6row" style="text-align:left;font-size:12px;line-height:1.8;color:#374151">' +
+    '域名：zhengxin-inner.vip<br>注册时间：2026-11-22（6 天）<br>证书：Let\'s Encrypt，无实名核验<br>' +
+    'ICP 备案：<span style="color:#c1121f">未查询到</span><br>服务器：境外</div>' +
+    '<div class="k6row cc pressable" data-act="k6-inv-icp">去备案系统核验主体</div>'
+  ));
+}
+function k6InvIcp(){
+  k6CloseMask();
+  K6S.invIcp = true;
+  var host = q1('.k6brbody');
+  var page =
+    '<h3>ICP 备案查询结果</h3>' +
+    '<p>主办单位名称：<b>深圳市鑫诚信息咨询有限公司</b></p>' +
+    '<p>备案号：粤 ICP 备 2026 0 3 8 8 2 号</p>' +
+    '<p>网站名称：鑫诚信息咨询（业务范围：信息技术咨询，<span class="em">不含证券、基金、期货业务</span>）</p>' +
+    '<h4>对比页面宣传</h4>' +
+    '<p>页面自称“中泰证券内部通道”。中泰证券股份有限公司为持牌机构，与该主办单位<span class="em">无任何股权或代理关系</span>。</p>' +
+    '<button class="k6btn gh pressable" data-act="k6-inv-shot2">截图这份查询结果</button>' +
+    '<button class="k6btn gh pressable" data-act="k6-inv-back2">返回群聊</button>';
+  if (host) { host.innerHTML = page; host.scrollTop = 0; }
+  else k6InvBrowser();
+}
+function k6InvShot2(){
+  K6S.invShot = true;
+  toast("已保存备案查询截图", { kind: "ok" });
+}
+function k6InvBrMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">浏览器</div>' +
+    '<div class="k6row cc pressable" data-act="k6-inv-url">查看网站信息</div>' +
+    '<div class="k6row pressable" data-act="k6-inv-icp">查询 ICP 备案主体</div>' +
+    '<div class="k6row pressable" data-act="k6-inv-back2">回到群聊</div>'
+  ));
+}
+
+
+/* ================= 第 5 关：网络贷款先交费（loansms） ================= */
+function k6LoanSms(){
+  S.phase = "loansms"; kbClose(); hudShow(false); setSysbar("light");
+  var body =
+    '<div class="k6msg pressable"><div class="k6av c3">贷</div><div class="k6col">' +
+      '<div class="k6name">1069 8012 3307</div>' +
+      '<div class="k6bub">【极速贷】您的专属额度已批复：<b>58000 元</b>。日息 0.02%，无抵押免征信，' +
+      '今日有效。点击链接激活额度：' +
+      k6LinkCard('k6-loan-open', 'jisudai-vip.cc/act?u=7712', '<i>⚠ </i>短信内链接 · 非官方渠道', true) +
+      '<div style="font-size:10.5px;color:#9ca3af;margin-top:6px">退订回 T</div></div></div></div>' +
+    '<div class="k6time">今天 14:32</div>';
+  setStage(k6Page(
+    k6Nav('k6-loan-back', '1069 8012 3307', '短信 · 未实名 · 境外接入', 'k6-loan-menu'),
+    body,
+    '<div class="k6in"><div class="k6box" data-act="k6-loan-focus"><span>回复短信…</span></div>' +
+      '<div class="k6snd">发送</div></div>'
+  ));
+  NAV = [];
+}
+function k6LoanFocus(){
+  var host = q1('.k6page'); var box = q1('.k6box');
+  if (!host || !box) return;
+  kbOpen(host, { mode: "text", disp: box, ph: "回复短信…", goText: "发送",
+    preds: ["你们有金融许可证吗", "不要给我发短信", "我要举报"],
+    onSend: function(txt){
+      var b = q1('#k6body');
+      if (b){
+        var me = document.createElement('div');
+        me.className = 'k6msg me pressable';
+        me.innerHTML = '<div class="k6av c4">我</div><div class="k6col"><div class="k6bub">' + esc2(txt) + '</div></div>';
+        b.appendChild(me); b.scrollTop = b.scrollHeight;
+      }
+    } });
+}
+function k6LoanMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">短信</div>' +
+    '<div class="k6row rd pressable" data-act="k6-loan-report">举报垃圾短信并拉黑</div>' +
+    '<div class="k6row pressable" data-act="k6-loan-open">打开链接</div>'
+  ));
+}
+function k6LoanReport(){
+  k6CloseMask();
+  k6Judge("d5", "report", goK6, k6LoanSms);
+}
+function k6LoanPage(){
+  S.phase = "loansms"; kbClose();
+  setStage(
+    K6CSS +
+    '<div class="k6br">' +
+      '<div class="k6addr"><span class="k6x pressable" data-act="k6-loan-back">‹</span>' +
+        '<span class="k6url pressable" data-act="k6-loan-url">🔒 jisudai-vip.cc/act?u=7712' +
+        '<span class="bad">未备案</span></span>' +
+        '<span class="k6x pressable" data-act="k6-loan-brmenu">⋯</span></div>' +
+      '<div class="k6warn">该页面未公示任何金融许可证 · 放款前收费即诈骗</div>' +
+      '<div class="k6brbody">' +
+        '<h3>极速贷 · 额度激活</h3>' +
+        '<p>恭喜，您已获得 <b>58000 元</b> 预授信额度，填写信息后 3 分钟放款。</p>' +
+        '<div class="k6field" id="k6lf0" data-act="k6-loan-f0"><span>真实姓名</span><span>点击填写</span></div>' +
+        '<div class="k6field" id="k6lf1" data-act="k6-loan-f1"><span>身份证号</span><span>点击填写</span></div>' +
+        '<div class="k6field" id="k6lf2" data-act="k6-loan-f2"><span>收款银行卡号</span><span>点击填写</span></div>' +
+        '<button class="k6btn pressable" data-act="k6-loan-submit">提交资料 · 立即放款</button>' +
+        '<button class="k6btn gh pressable" data-act="k6-loan-back">退出，不借了</button>' +
+        '<div class="k6tip">风险提示：本平台已接入央行征信系统（自称）。实际未公示任何金融业务资质。</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6LoanField(i){
+  var host = q1('.k6br'); var f = q1('#k6lf' + i);
+  if (!host || !f) return;
+  var sp = f.querySelector('span:last-child');
+  kbOpen(host, { mode: "text", disp: sp, ph: "请输入", goText: "确认",
+    preds: i === 0 ? ["张伟"] : (i === 1 ? ["330702199508126713"] : ["6222021001122334455"]),
+    onSend: function(v){
+      var val = String(v || "").trim();
+      if (i !== 0) val = val.replace(/[^\dXx]/g, "");
+      if (!val){ toast("内容不能为空", { kind: "info" }); return; }
+      K6S.loanVals[i] = val;
+      sp.textContent = i === 0 ? val : (val.slice(0, 4) + "****" + val.slice(-4));
+      sp.style.color = "#111";
+      f.className = 'k6field on';
+    } });
+}
+function k6LoanSubmit(){
+  kbClose();
+  if (!K6S.loanVals[0] || !K6S.loanVals[1] || !K6S.loanVals[2]){
+    toast("资料未填完整，无法放款", { kind: "info" });
+    return;
+  }
+  K6S.loanSub = true;
+  var host = q1('.k6brbody');
+  if (!host) return;
+  host.innerHTML =
+    '<h3>审核已通过</h3>' +
+    '<p>额度 <b>58000 元</b> 已批复，放款前需完成风控验证。</p>' +
+    '<p>系统检测到您的银行卡未开通“大额收款权限”，需缴纳 <span class="em">3000 元风险保证金</span>，' +
+    '放款时连同本金一并退回。</p>' +
+    '<h4>风控提示</h4>' +
+    '<p style="font-size:11.5px;color:#9ca3af">保证金将在放款后 2 小时内原路退回，请勿关闭页面。</p>' +
+    '<button class="k6btn pressable" data-act="k6-loan-pay">立即缴纳 3000 元</button>' +
+    '<button class="k6btn gh pressable" data-act="k6-loan-quit">退出，不借了</button>';
+  host.scrollTop = 0;
+}
+function k6LoanPay(){
+  k6Judge("d5", "pay", k6LoanSms, k6LoanPage);
+}
+function k6LoanQuit(){
+  if (K6S.loanSub){ k6Judge("d5", "fill", k6LoanSms, k6LoanPage); return; }
+  k6LoanSms();
+}
+function k6LoanUrl(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">网站信息</div>' +
+    '<div class="k6row" style="text-align:left;font-size:12px;line-height:1.8;color:#374151">' +
+    '域名：jisudai-vip.cc<br>注册时间：2026-11-19（9 天）<br>金融许可证：<span style="color:#c1121f">未公示</span><br>' +
+    'ICP 备案：未查询到<br>法人名下同类公司：4 家（均无金融资质）</div>'
+  ));
+}
+function k6LoanBrMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">浏览器</div>' +
+    '<div class="k6row cc pressable" data-act="k6-loan-url">查看网站信息</div>' +
+    '<div class="k6row pressable" data-act="k6-loan-back">回到短信</div>'
+  ));
+}
+
+/* ================= 第 6 关：冒充公检法（copcall） ================= */
+function k6CopRing(){
+  S.phase = "copcall"; kbClose(); hudShow(false); setSysbar("dark");
+  setStage(
+    K6CSS +
+    '<div class="k6call">' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:26px">来电 · 号码未在通讯录</div>' +
+      '<div class="nm">市局经侦支队</div>' +
+      '<div class="no">+86 021 6231 8899</div>' +
+      '<div class="st">响铃中…</div>' +
+      '<div class="sp"><div class="k6av2">☎</div></div>' +
+      '<div class="row">' +
+        '<div><div class="ab no pressable" data-act="k6-cop-decline">✕</div><div class="lb">拒绝</div></div>' +
+        '<div><div class="ab yes pressable" data-act="k6-cop-answer">✆</div><div class="lb">接听</div></div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6BindSlider(el, cb){
+  if (!el) return;
+  var knob = el.querySelector('.k6knob');
+  var startX = 0, on = false, done = false;
+  function down(x){ startX = x; on = true; if (knob) knob.style.transition = 'none'; }
+  function move(x){
+    if (!on || done) return;
+    var d = Math.max(0, Math.min(150, x - startX));
+    if (knob) knob.style.transform = 'translateX(' + d + 'px)';
+    if (d > 100){ done = true; on = false; buzzSoft(12); cb(); }
+  }
+  function up(){ on = false; if (knob && !done){ knob.style.transition = 'transform .18s'; knob.style.transform = 'translateX(0)'; } }
+  el.addEventListener('touchstart', function(e){ down(e.touches[0].clientX); }, { passive: true });
+  el.addEventListener('touchmove', function(e){ move(e.touches[0].clientX); }, { passive: true });
+  el.addEventListener('touchend', up);
+  el.addEventListener('mousedown', function(e){ down(e.clientX); });
+  el.addEventListener('mousemove', function(e){ if (on) move(e.clientX); });
+  el.addEventListener('mouseup', up);
+}
+function k6CopDecline(){
+  toast("已拒接 · 对方又打了进来", { kind: "info", dur: 1800 });
+  later(function(){ if (S.phase === 'copcall') k6CopRing(); }, 1700);
+}
+function k6CopTalk(){
+  S.phase = "copcall"; kbClose();
+  setStage(
+    K6CSS +
+    '<div class="k6call">' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:22px">通话中 · 加密线路</div>' +
+      '<div class="nm">市局经侦支队</div>' +
+      '<div class="no">王警官 · +86 021 6231 8899</div>' +
+      '<div class="st" id="k6ct">00:00</div>' +
+      '<div style="width:100%;max-width:290px;margin:26px auto 0;flex:1;overflow-y:auto" id="k6clog">' +
+        '<div class="k6sub" style="background:rgba(255,255,255,.1);border-radius:10px;padding:11px 12px;' +
+        'font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.9);margin-bottom:9px">' +
+        '“我这里是市局经侦支队。你名下建行卡涉嫌一起洗钱案，涉案金额 320 万，现在正式通知你配合调查。”' +
+        '</div>' +
+      '</div>' +
+      '<div class="mini">' +
+        '<div><div class="mb" style="font-size:16px">🔇</div><div class="mlb">静音</div></div>' +
+        '<div><div class="mb pressable" data-act="k6-cop-link" style="font-size:15px">📄</div><div class="mlb">通缉令</div></div>' +
+        '<div><div class="mb" style="font-size:16px">🔊</div><div class="mlb">免提</div></div>' +
+      '</div>' +
+      '<div class="row">' +
+        '<div><div class="ab no pressable" data-act="k6-cop-hang">✕</div><div class="lb">挂断</div></div>' +
+      '</div>' +
+    '</div>'
+  );
+  var t0 = Date.now();
+  var iv = setInterval(function(){
+    if (S.phase !== 'copcall' || !document.getElementById('k6ct')){ clearInterval(iv); return; }
+    var s = Math.floor((Date.now() - t0) / 1000);
+    var el = document.getElementById('k6ct');
+    if (el) el.textContent = '0' + Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' + s % 60 : s % 60);
+  }, 1000);
+  var lines = [
+    ['“你的身份证号是 3307021995****6713，是不是本人？不要打断我。”', 3200],
+    ['“现在需要核验你名下所有资金的合法性，你去加这个网址，能看到刑事逮捕令。”', 6400],
+    ['“这件事要保密，不许告诉任何人，包括家里人。泄密就是妨碍侦查。”', 9600],
+    ['“你把卡里的钱转到我们设立的安全账户做资金比对，查清后原路退还。”', 12800]
+  ];
+  lines.forEach(function(ln){
+    later(function(){
+      var log = document.getElementById('k6clog');
+      if (!log || S.phase !== 'copcall') return;
+      var d = document.createElement('div');
+      d.className = 'k6sub';
+      d.style.cssText = 'background:rgba(255,255,255,.1);border-radius:10px;padding:11px 12px;' +
+        'font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.9);margin-bottom:9px';
+      d.innerHTML = ln[0];
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    }, ln[1]);
+  });
+  later(function(){
+    if (S.phase !== 'copcall') return;
+    var host = q1('.k6call');
+    if (!host || q1('#k6keep')) return;
+    var b = document.createElement('div');
+    b.id = 'k6keep';
+    b.className = 'k6row pressable';
+    b.style.cssText = 'position:absolute;left:16px;right:16px;bottom:150px;background:rgba(255,255,255,.14);' +
+      'color:#fff;border-radius:10px;padding:11px;text-align:center;font-size:12px';
+    b.setAttribute('data-act', 'k6-cop-keep');
+    b.textContent = '继续听他把流程说完';
+    host.appendChild(b);
+  }, 14000);
+  NAV = [];
+}
+function k6CopKeep(){ k6Judge("d6", "talk", k6CopRing, k6CopTalk); }
+function k6CopLink(){ k6CopBrowser(); }
+function k6CopBrowser(){
+  kbClose();
+  setStage(
+    K6CSS +
+    '<div class="k6br">' +
+      '<div class="k6addr"><span class="k6x pressable" data-act="k6-cop-back">‹</span>' +
+        '<span class="k6url pressable" data-act="k6-cop-url">🔒 gj-110case.top/case/A20261128041' +
+        '<span class="bad">未备案</span></span>' +
+        '<span class="k6x pressable" data-act="k6-cop-brmenu">⋯</span></div>' +
+      '<div class="k6warn">此页面非官方政府网站 · 公检法没有“安全账户”</div>' +
+      '<div class="k6brbody">' +
+        '<div style="text-align:center;font-size:13px;color:#c1121f;font-weight:600;letter-spacing:1px">' +
+        '中华人民共和国最高人民检察院</div>' +
+        '<h3 style="text-align:center;margin-top:10px">刑 事 逮 捕 令</h3>' +
+        '<p style="text-align:center;font-size:11px;color:#9ca3af">编号：（2026）京公经侦字第 041 号</p>' +
+        '<p>姓名：张伟<br>身份证号：3307021995****6713<br>涉嫌罪名：洗钱罪（刑法第 191 条）<br>' +
+        '涉案金额：3,218,400 元</p>' +
+        '<p style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px;color:#991b1b;font-size:12px">' +
+        '限 24 小时内完成资金核验，否则将立即执行逮捕并冻结全部资产。</p>' +
+        '<div class="k6field" id="k6cf0" data-act="k6-cop-amt"><span>核验转账金额（元）</span><span>点击输入</span></div>' +
+        '<button class="k6btn pressable" data-act="k6-cop-transfer">转入安全账户核验</button>' +
+        '<button class="k6btn gh pressable" data-act="k6-cop-back">返回通话</button>' +
+        '<div class="k6tip">页面底部无任何政府网站标识码 · 公文格式与真实文书不符 · 官印为图片拼接</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6CopAmt(){
+  var host = q1('.k6br'); var f = q1('#k6cf0');
+  if (!host || !f) return;
+  var sp = f.querySelector('span:last-child');
+  kbOpen(host, { mode: "text", disp: sp, ph: "0", goText: "确认", preds: ["68000", "120000"],
+    onSend: function(v){
+      var val = String(v || "").replace(/[^\d]/g, "");
+      if (!val) return;
+      K6S.copAmt = val;
+      sp.textContent = val + " 元"; sp.style.color = "#111"; f.className = 'k6field on';
+    } });
+}
+function k6CopTransfer(){
+  kbClose();
+  if (!K6S.copAmt){ toast("先填核验金额", { kind: "info" }); k6CopAmt(); return; }
+  k6Judge("d6", "transfer", k6CopRing, k6CopBrowser);
+}
+function k6CopUrl(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">网站信息</div>' +
+    '<div class="k6row" style="text-align:left;font-size:12px;line-height:1.8;color:#374151">' +
+    '域名：gj-110case.top<br>注册时间：2026-11-27（1 天）<br>主体：个人（境外注册商）<br>' +
+    '政府网站标识码：<span style="color:#c1121f">无</span><br>ICP 备案：未查询到</div>'
+  ));
+}
+function k6CopBrMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">浏览器</div>' +
+    '<div class="k6row cc pressable" data-act="k6-cop-url">查看网站信息</div>' +
+    '<div class="k6row pressable" data-act="k6-cop-back">返回通话</div>'
+  ));
+}
+function k6CopHang(){ k6Dial('cop'); }
+
+
+/* ================= 第 7 关：游戏账号交易（gamechat） ================= */
+function k6GameChat(){
+  S.phase = "gamechat"; kbClose(); hudShow(false); setSysbar("light");
+  var body =
+    '<div class="k6time">今天 20:10</div>' +
+    k6Msg({ av: '星', c: 'c2', name: '星河', txt: '哥们，你这号我看了，2000 收。走游易宝，安全，我出平台费。' }) +
+    k6Msg({ me: true, av: '我', c: 'c4', txt: '行，怎么走？' }) +
+    k6Msg({ av: '星', c: 'c2', name: '星河', txt: '我已经把钱付到平台了，你点下面这个链接看看你的后台，' +
+      '钱在里面，你确认一下就能到账。' +
+      k6LinkCard('k6-game-open', 'youyibao-safe.vip/seller?o=8891', '<i>⚠ </i>游易宝 · 卖家后台（链接由买家发送）', true) }) +
+    k6Msg({ av: '星', c: 'c2', name: '星河', txt: '要是显示冻结，你问我平台客服就行，他也在线。' });
+  setStage(k6Page(
+    k6Nav('k6-game-back', '星河', '微信 · 通过“账号交易群”添加', 'k6-game-menu'),
+    body,
+    '<div class="k6in"><div class="k6box" data-act="k6-game-focus"><span>发消息…</span></div>' +
+      '<div class="k6snd">发送</div></div>'
+  ));
+  var b = q1('#k6body'); if (b) b.scrollTop = b.scrollHeight;
+  NAV = [];
+}
+function k6GameFocus(){
+  var host = q1('.k6page'); var box = q1('.k6box');
+  if (!host || !box) return;
+  kbOpen(host, { mode: "text", disp: box, ph: "发消息…", goText: "发送",
+    preds: ["平台不会冻结卖家账户", "我只走官方 App", "别催了"],
+    onSend: function(txt){
+      var b = q1('#k6body');
+      if (b){
+        var me = document.createElement('div');
+        me.className = 'k6msg me pressable';
+        me.innerHTML = '<div class="k6av c4">我</div><div class="k6col"><div class="k6bub">' + esc2(txt) + '</div></div>';
+        b.appendChild(me); b.scrollTop = b.scrollHeight;
+      }
+      K6S.d7Talk++;
+      later(function(){
+        var rr = q1('#k6body');
+        if (!rr || S.phase !== 'gamechat') return;
+        var re = document.createElement('div');
+        re.className = 'k6msg pressable';
+        re.innerHTML = '<div class="k6av c2">星</div><div class="k6col"><div class="k6name">星河</div>' +
+          '<div class="k6bub">' + (K6S.d7Talk >= 3
+            ? '你再这样我要去平台投诉你了，钱都付了，你倒是先把冻结解了啊。'
+            : '你先别管那些，我把客服拉进来跟你说。') + '</div></div>';
+        rr.appendChild(re); rr.scrollTop = rr.scrollHeight;
+        if (K6S.d7Talk >= 3 && !q1('#k6argue')){
+          var btn = document.createElement('div');
+          btn.id = 'k6argue';
+          btn.className = 'k6msg pressable';
+          btn.setAttribute('data-act', 'k6-game-argue');
+          btn.innerHTML = '<div class="k6av c2">星</div><div class="k6col">' +
+            '<div class="k6kbb" style="font-size:12px;color:#c1121f;background:#fff;border-radius:6px;' +
+            'padding:9px 11px">继续跟他争论，把流程走完 ›</div></div>';
+          rr.appendChild(btn); rr.scrollTop = rr.scrollHeight;
+        }
+      }, 1200);
+    } });
+}
+function k6GameArgue(){ k6Judge("d7", "argue", k6GameChat, k6GameChat); }
+function k6GameMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">聊天设置</div>' +
+    '<div class="k6row cc pressable" data-act="k6-game-official">打开游易宝官方 App 核实</div>' +
+    '<div class="k6row rd pressable" data-act="k6-game-report">投诉并拉黑该用户</div>'
+  ));
+}
+function k6GameOfficial(){
+  k6CloseMask();
+  K6S.d7Check = true;
+  kbClose();
+  setStage(
+    K6CSS +
+    '<div class="k6br">' +
+      '<div class="k6addr"><span class="k6x pressable" data-act="k6-game-back">‹</span>' +
+        '<span class="k6url">🔒 official.youyibao.com/help（官方 App · 已核验）</span>' +
+        '<span class="k6x pressable" data-act="k6-game-officialmenu">⋯</span></div>' +
+      '<div class="k6brbody">' +
+        '<h3>游易宝 · 官方帮助中心</h3>' +
+        '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin:12px 0">' +
+        '<p style="margin:0;font-size:12.5px;color:#166534;line-height:1.75">' +
+        '<b>问：买家付款后，我的收款账户会被冻结吗？</b><br>答：不会。平台托管资金直接进入卖家已实名绑定的账户，' +
+        '不存在“冻结卖家账户”的环节。<br><br>' +
+        '<b>问：卖家需要缴纳解冻费、保证金吗？</b><br>答：任何情况下都不需要。凡要求卖家先付款的，均为诈骗。</p>' +
+        '</div>' +
+        '<p style="font-size:11.5px;color:#9ca3af">官方域名只有 official.youyibao.com。你收到的 youyibao-safe.vip ' +
+        '与平台无任何关系（域名注册 27 天、未备案）。</p>' +
+        '<button class="k6btn gh pressable" data-act="k6-game-back">返回聊天</button>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6GameReport(){
+  k6CloseMask();
+  if (!K6S.d7Check){
+    k6OpenMask(k6Mask(
+      '<div class="k6sh">先核实，再处理</div>' +
+      '<div class="k6row" style="text-align:left;font-size:12.5px;line-height:1.7;color:#6b7280">' +
+      '你还没确认平台规则。举报前先弄明白：正规平台到底会不会冻结卖家账户。</div>' +
+      '<div class="k6row cc pressable" data-act="k6-game-official">去官方 App 核实</div>' +
+      '<div class="k6row rd pressable" data-act="k6-game-report2">直接投诉并拉黑</div>'
+    ));
+    return;
+  }
+  k6Judge("d7", "verify", goK8, k6GameChat);
+}
+function k6GameReport2(){ k6CloseMask(); k6Judge("d7", "verify", goK8, k6GameChat); }
+function k6GameBrowser(){
+  S.phase = "gamechat"; kbClose();
+  setStage(
+    K6CSS +
+    '<div class="k6br">' +
+      '<div class="k6addr"><span class="k6x pressable" data-act="k6-game-back">‹</span>' +
+        '<span class="k6url pressable" data-act="k6-game-url">🔒 youyibao-safe.vip/seller?o=8891' +
+        '<span class="bad">仿冒</span></span>' +
+        '<span class="k6x pressable" data-act="k6-game-brmenu">⋯</span></div>' +
+      '<div class="k6warn">该域名与游易宝（official.youyibao.com）无关 · 仿冒交易平台</div>' +
+      '<div class="k6brbody">' +
+        '<h3>游易宝 · 卖家后台</h3>' +
+        '<p>订单号 YB8891 · 买家已付款 <b>¥2000.00</b></p>' +
+        '<p style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:11px;color:#991b1b;font-size:12.5px;line-height:1.7">' +
+        '风险提示：卖家收款账户状态异常（<b>冻结</b>）。需缴纳 <b>800 元解冻保证金</b>，' +
+        '解冻后 2000 元货款与保证金一并退还。</p>' +
+        '<h4>客服留言</h4>' +
+        '<p style="font-size:12px;color:#4b5563">“您好，我是平台客服 007。冻结是您绑定的收款信息有误导致的，' +
+        '缴纳保证金后 5 分钟内自动解冻。请尽快处理，超时订单将被系统取消。”</p>' +
+        '<button class="k6btn pressable" data-act="k6-game-pay">缴纳 800 元解冻保证金</button>' +
+        '<button class="k6btn gh pressable" data-act="k6-game-back">返回聊天</button>' +
+        '<div class="k6tip">页面无备案信息 · 无客服工单号 · 收款方为个人账户</div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6GamePay(){ k6Judge("d7", "pay", k6GameChat, k6GameBrowser); }
+function k6GameUrl(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">网站信息</div>' +
+    '<div class="k6row" style="text-align:left;font-size:12px;line-height:1.8;color:#374151">' +
+    '域名：youyibao-safe.vip<br>注册时间：2026-11-01（27 天）<br>ICP 备案：<span style="color:#c1121f">未查询到</span><br>' +
+    '官方域名：official.youyibao.com（完全不同）<br>服务器：境外</div>'
+  ));
+}
+function k6GameBrMenu(){
+  k6OpenMask(k6Mask(
+    '<div class="k6sh">浏览器</div>' +
+    '<div class="k6row cc pressable" data-act="k6-game-url">查看网站信息</div>' +
+    '<div class="k6row pressable" data-act="k6-game-back">返回聊天</div>'
+  ));
+}
+function k6GameBack(){ k6GameChat(); }
+
+/* ================= 第 8 关：快递理赔（kdperm） ================= */
+var KD_LINES = [
+  '“您好，我是顺捷快递理赔专员。您 11 月 26 日的包裹在转运中心丢失，我们按 3 倍赔付。”',
+  '“赔付需要您配合操作。请您下载我们的『理赔助手』，我远程指导您填写收款信息。”',
+  '“为了确认是本人操作，需要您开启屏幕共享，我这边看着您一步步填。”',
+  '“稍后会有验证码发到您手机，您念给我，我帮您核验，别担心。”'
+];
+function k6KdRing(){
+  S.phase = "kdperm"; kbClose(); hudShow(false); setSysbar("dark");
+  setStage(
+    K6CSS +
+    '<div class="k6call">' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:26px">来电 · 对方自称快递理赔</div>' +
+      '<div class="nm">顺捷快递理赔专员</div>' +
+      '<div class="no">+86 400 821 3366</div>' +
+      '<div class="st">响铃中…</div>' +
+      '<div class="sp"><div class="k6av2">☎</div></div>' +
+      '<div class="row">' +
+        '<div><div class="ab no pressable" data-act="k6-kd-decline">✕</div><div class="lb">拒绝</div></div>' +
+        '<div><div class="ab yes pressable" data-act="k6-kd-answer">✆</div><div class="lb">接听</div></div>' +
+      '</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6KdDecline(){
+  toast("已拒接 · 对方换号又打了进来", { kind: "info", dur: 1700 });
+  later(function(){ if (S.phase === 'kdperm') k6KdRing(); }, 1600);
+}
+function k6KdTalk(){
+  S.phase = "kdperm"; kbClose();
+  setStage(
+    K6CSS +
+    '<div class="k6call">' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:22px">通话中</div>' +
+      '<div class="nm">顺捷快递理赔专员</div>' +
+      '<div class="no">+86 400 821 3366</div>' +
+      '<div class="st" id="k6kt">00:00</div>' +
+      '<div style="width:100%;max-width:290px;margin:24px auto 0;flex:1;overflow-y:auto" id="k6klog">' +
+        '<div style="background:rgba(255,255,255,.1);border-radius:10px;padding:11px 12px;font-size:12.5px;' +
+        'line-height:1.7;color:rgba(255,255,255,.9);margin-bottom:9px">' + KD_LINES[0] + '</div>' +
+      '</div>' +
+      '<div style="width:100%;max-width:290px;margin:0 auto 18px">' +
+        '<div class="k6row pressable" data-act="k6-kd-share" style="background:rgba(255,255,255,.16);' +
+        'color:#fff;border-radius:10px;padding:12px;font-size:12.5px;text-align:center">按他说的，下载并共享屏幕</div>' +
+      '</div>' +
+      '<div class="row">' +
+        '<div><div class="ab no pressable" data-act="k6-kd-hang">✕</div><div class="lb">挂断</div></div>' +
+      '</div>' +
+    '</div>'
+  );
+  var t0 = Date.now();
+  var iv = setInterval(function(){
+    if (S.phase !== 'kdperm' || !document.getElementById('k6kt')){ clearInterval(iv); return; }
+    var s = Math.floor((Date.now() - t0) / 1000);
+    var el = document.getElementById('k6kt');
+    if (el) el.textContent = '0' + Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' + s % 60 : s % 60);
+  }, 1000);
+  for (var i = 1; i < KD_LINES.length; i++){
+    (function(idx){
+      later(function(){
+        var log = document.getElementById('k6klog');
+        if (!log || S.phase !== 'kdperm') return;
+        var d = document.createElement('div');
+        d.style.cssText = 'background:rgba(255,255,255,.1);border-radius:10px;padding:11px 12px;' +
+          'font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.9);margin-bottom:9px';
+        d.innerHTML = KD_LINES[idx];
+        log.appendChild(d); log.scrollTop = log.scrollHeight;
+      }, idx * 3600);
+    })(i);
+  }
+  NAV = [];
+}
+function k6KdShare(){
+  var old = q1('.k6perm');
+  if (old) return;
+  var host = q1('.k6call') || q1('#stage') || document.body;
+  var d = document.createElement('div');
+  d.className = 'k6perm';
+  d.innerHTML = '<style>' +
+    '.k6perm{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;' +
+    'justify-content:center;z-index:70}' +
+    '.k6perm .card{width:288px;background:rgba(250,250,252,.98);border-radius:16px;overflow:hidden}' +
+    '.k6perm .pt{padding:19px 18px 12px;font-size:15px;font-weight:600;color:#111;line-height:1.45;text-align:center}' +
+    '.k6perm .pd{font-size:12px;color:#6b7280;line-height:1.65;padding:0 18px 15px;text-align:center}' +
+    '.k6perm .prow{display:flex;border-top:.5px solid rgba(60,60,67,.18)}' +
+    '.k6perm .pbtn{flex:1;padding:13px;font-size:15px;color:#007aff;text-align:center}' +
+    '.k6perm .pbtn.b{font-weight:600;border-left:.5px solid rgba(60,60,67,.18)}' +
+    '</style>' +
+    '<div class="card">' +
+      '<div class="pt">“理赔助手”想要共享您的屏幕</div>' +
+      '<div class="pd">共享后，对方可以看到您屏幕上的所有内容，包括短信验证码、银行余额与转账页面。</div>' +
+      '<div class="prow">' +
+        '<div class="pbtn pressable" data-act="k6-kd-deny">不允许</div>' +
+        '<div class="pbtn b pressable" data-act="k6-kd-allow">允许共享</div>' +
+      '</div>' +
+    '</div>';
+  host.appendChild(d);
+}
+function k6KdDeny(){
+  var p = q1('.k6perm'); if (p) rm(p);
+  toast("已拒绝共享 · 对方仍在催你操作", { kind: "info", dur: 1800 });
+  later(function(){
+    if (S.phase !== 'kdperm') return;
+    var log = document.getElementById('k6klog');
+    if (log){
+      var d = document.createElement('div');
+      d.style.cssText = 'background:rgba(255,255,255,.1);border-radius:10px;padding:11px 12px;' +
+        'font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.9);margin-bottom:9px';
+      d.innerHTML = '“您不共享我没法帮您做理赔，这样吧，您把银行卡号和收到的验证码念给我，我这边直接操作。”';
+      log.appendChild(d); log.scrollTop = log.scrollHeight;
+    }
+  }, 1500);
+}
+function k6KdAllow(){
+  var p = q1('.k6perm'); if (p) rm(p);
+  k6Judge("d8", "follow", finalResult, k6KdTalk);
+}
+function k6KdHang(){ k6Dial('kd'); }
+
+/* ================= 拨号盘（96110 / 110 / 银行止付） ================= */
+var K6DIAL = { mode: 'cop', num: '' };
+function k6Dial(mode){
+  K6DIAL.mode = mode || 'cop'; K6DIAL.num = '';
+  kbClose(); setSysbar("light");
+  S.phase = (K6DIAL.mode === 'kd') ? 'kdperm' : 'copcall';
+  var keys = ['1','2','3','4','5','6','7','8','9','*','0','#'];
+  var grid = keys.map(function(k){
+    return '<div class="k6key pressable" data-act="k6-dk-' + k + '">' + k + '</div>';
+  }).join('');
+  setStage(
+    K6CSS +
+    '<div class="k6dial">' +
+      '<div class="top">拨号</div>' +
+      '<div class="num" id="k6dn">&nbsp;</div>' +
+      '<div class="grid">' + grid + '</div>' +
+      '<div class="bot">' +
+        '<div class="call pressable" data-act="k6-dk-go" style="font-size:22px">✆</div>' +
+      '</div>' +
+      '<div class="hint">挂断不等于安全：自己拨出去的号码才可信。<br>96110 是反诈专线，110 是报警电话。</div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6DialPush(k){
+  if (K6DIAL.num.length >= 11) return;
+  K6DIAL.num += k;
+  var el = q1('#k6dn');
+  if (el) el.textContent = K6DIAL.num;
+}
+function k6DialGo(){
+  var n = K6DIAL.num;
+  if (!n){ toast("请输入号码", { kind: "info" }); return; }
+  if (n === '96110' || n === '110'){
+    k6DialRes(K6DIAL.mode, n);
+    return;
+  }
+  toast("空号，请查证后再拨", { kind: "info", dur: 1600 });
+  K6DIAL.num = '';
+  var el = q1('#k6dn'); if (el) el.innerHTML = '&nbsp;';
+}
+function k6DialRes(mode, n){
+  var isKd = (mode === 'kd');
+  setStage(
+    K6CSS +
+    '<div class="k6call">' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:22px">' +
+      (n === '96110' ? '反诈专线 96110' : '报警电话 110') + '</div>' +
+      '<div class="nm">' + (n === '96110' ? '96110' : '110') + '</div>' +
+      '<div class="no">' + (isKd ? '已接通 · 反诈中心' : '已接通 · 反诈中心') + '</div>' +
+      '<div style="width:100%;max-width:290px;margin:26px auto 0;flex:1;overflow-y:auto">' +
+        '<div style="background:rgba(255,255,255,.1);border-radius:10px;padding:12px;font-size:12.5px;' +
+        'line-height:1.75;color:rgba(255,255,255,.92);margin-bottom:9px">' +
+        (isKd
+          ? '“你刚才接的是典型的快递理赔诈骗，对方要共享屏幕就是要拿你的验证码。<br>现在立刻做两件事：一是不要再接那个号，二是打银行客服申请临时冻结或止付，钱还来得及。”'
+          : '“今天第七个了。没有任何案件，也没有安全账户。<br>你现在做的对：挂断，自己拨号核实。把对方的号码和录音交给派出所备案。”') +
+        '</div>' +
+      '</div>' +
+      (isKd
+        ? '<div style="width:100%;max-width:290px;margin:0 auto 16px">' +
+          '<div class="k6row pressable" data-act="k6-dk-bank" style="background:rgba(52,199,89,.9);color:#fff;' +
+          'border-radius:10px;padding:12px;font-size:13px;text-align:center;font-weight:600;margin-bottom:9px">' +
+          '马上打银行客服申请止付</div>' +
+          '<div class="k6row pressable" data-act="k6-dk-later" style="background:rgba(255,255,255,.16);color:#fff;' +
+          'border-radius:10px;padding:12px;font-size:12.5px;text-align:center">先挂电话，晚点再说</div>' +
+          '</div>'
+        : '<div style="width:100%;max-width:290px;margin:0 auto 16px">' +
+          '<div class="k6row pressable" data-act="k6-dk-end" style="background:rgba(255,255,255,.16);color:#fff;' +
+          'border-radius:10px;padding:12px;font-size:12.5px;text-align:center">结束通话，保留录音报案</div>' +
+          '</div>') +
+      '<div class="row"><div><div class="ab no pressable" data-act="k6-dk-end2">✕</div><div class="lb">挂断</div></div></div>' +
+    '</div>'
+  );
+  NAV = [];
+}
+function k6DialBank(){ k6Judge("d8", "stop", finalResult, k6KdTalk); }
+function k6DialLater(){ k6Judge("d8", "hang", finalResult, k6KdTalk); }
+function k6DialEnd(){ k6Judge("d6", "hangup", goK7, k6Dial); }
+function k6DialEnd2(){
+  if (K6DIAL.mode === 'kd') k6Judge("d8", "hang", finalResult, k6KdTalk);
+  else k6Judge("d6", "hangup", goK7, k6Dial);
+}
+
+/* ================= 判定 / 推进 / 结算 ================= */
+function k6Judge(id, key, next, back){
+  var res = null;
+  try { res = take(id, key); } catch (e) { res = null; }
+  if (!res || !res.c){ if (back) back(); return; }
+  var smart = (res.c.tag === "smart");
+  if (smart) S.done[id] = true;
+  feedbackStage(res, function(){
+    if (S.phase === "fail" || S.phase === "result") return;
+    if (smart){ if (next) next(); }
+    else { if (back) back(); }
+  });
+}
+function k6Trans(no, title, desc, cb){
+  try { transition(no, title, desc, cb); }
+  catch (e) { cb(); }
+}
+function goK4(){ k6Trans("第 4 关", "虚假投资理财", "群里有人晒收益，说内部通道只剩三个名额。", k6InvGroup); }
+function goK5(){ k6Trans("第 5 关", "网络贷款先交费", "刚退完群，短信就来了：免抵押、秒到账。", k6LoanSms); }
+function goK6(){ k6Trans("第 6 关", "冒充公检法", "下午三点，一个自称经侦支队的电话打了进来。", k6CopRing); }
+function goK7(){ k6Trans("第 7 关", "游戏账号交易", "有人在游戏里加你，说 2000 收你的号。", k6GameChat); }
+function goK8(){ k6Trans("第 8 关", "快递理赔", "晚上八点，一个自称快递理赔的电话打了进来。", k6KdRing); }
+function finalResult(){
+  try { goResult(); } catch (e) {}
+}
+
+/* ================= 动作分发（k6-*） ================= */
+var K6ACT = {
+  'k6-none': function(){ k6CloseMask(); },
+  'k6-close': function(){ k6CloseMask(); },
+  /* 第 4 关 */
+  'k6-inv-back': function(){ toast("这个群还没处理完", { kind: "info", dur: 1700 }); },
+  'k6-inv-back2': function(){ k6InvGroup(); },
+  'k6-inv-menu': function(){ k6InvMenu(); },
+  'k6-inv-focus': function(){ k6InvFocus(); },
+  'k6-inv-open': function(){ k6InvBrowser(); },
+  'k6-inv-shot': function(){ k6InvShot(); },
+  'k6-inv-shot2': function(){ k6InvShot2(); },
+  'k6-inv-report': function(){ k6InvReport(); },
+  'k6-inv-quit': function(){ k6InvQuit(); },
+  'k6-inv-quit2': function(){ k6InvQuit2(); },
+  'k6-inv-amt': function(){ k6InvAmt(); },
+  'k6-inv-pay': function(){ k6InvPay(); },
+  'k6-inv-url': function(){ k6InvUrl(); },
+  'k6-inv-icp': function(){ k6InvIcp(); },
+  'k6-inv-brmenu': function(){ k6InvBrMenu(); },
+  /* 第 5 关 */
+  'k6-loan-back': function(){ if (q1('.k6br')) { k6LoanSms(); } else { toast("短信还没处理完", { kind: "info" }); } },
+  'k6-loan-menu': function(){ k6LoanMenu(); },
+  'k6-loan-focus': function(){ k6LoanFocus(); },
+  'k6-loan-open': function(){ k6CloseMask(); k6LoanPage(); },
+  'k6-loan-report': function(){ k6LoanReport(); },
+  'k6-loan-f0': function(){ k6LoanField(0); },
+  'k6-loan-f1': function(){ k6LoanField(1); },
+  'k6-loan-f2': function(){ k6LoanField(2); },
+  'k6-loan-submit': function(){ k6LoanSubmit(); },
+  'k6-loan-pay': function(){ k6LoanPay(); },
+  'k6-loan-quit': function(){ k6LoanQuit(); },
+  'k6-loan-url': function(){ k6LoanUrl(); },
+  'k6-loan-brmenu': function(){ k6LoanBrMenu(); },
+  /* 第 6 关 */
+  'k6-cop-answer': function(){ k6CopTalk(); },
+  'k6-cop-decline': function(){ k6CopDecline(); },
+  'k6-cop-hang': function(){ k6CopHang(); },
+  'k6-cop-keep': function(){ k6CopKeep(); },
+  'k6-cop-link': function(){ k6CopLink(); },
+  'k6-cop-back': function(){ if (q1('.k6br')) { k6CopTalk(); } else { k6CopTalk(); } },
+  'k6-cop-amt': function(){ k6CopAmt(); },
+  'k6-cop-transfer': function(){ k6CopTransfer(); },
+  'k6-cop-url': function(){ k6CopUrl(); },
+  'k6-cop-brmenu': function(){ k6CopBrMenu(); },
+  /* 第 7 关 */
+  'k6-game-back': function(){ k6GameBack(); },
+  'k6-game-menu': function(){ k6GameMenu(); },
+  'k6-game-focus': function(){ k6GameFocus(); },
+  'k6-game-open': function(){ k6GameBrowser(); },
+  'k6-game-official': function(){ k6GameOfficial(); },
+  'k6-game-officialmenu': function(){ k6GameMenu(); },
+  'k6-game-report': function(){ k6GameReport(); },
+  'k6-game-report2': function(){ k6GameReport2(); },
+  'k6-game-argue': function(){ k6GameArgue(); },
+  'k6-game-pay': function(){ k6GamePay(); },
+  'k6-game-url': function(){ k6GameUrl(); },
+  'k6-game-brmenu': function(){ k6GameBrMenu(); },
+  /* 第 8 关 */
+  'k6-kd-answer': function(){ k6KdTalk(); },
+  'k6-kd-decline': function(){ k6KdDecline(); },
+  'k6-kd-share': function(){ k6KdShare(); },
+  'k6-kd-allow': function(){ k6KdAllow(); },
+  'k6-kd-deny': function(){ k6KdDeny(); },
+  'k6-kd-hang': function(){ k6KdHang(); },
+  /* 拨号盘 */
+  'k6-dk-go': function(){ k6DialGo(); },
+  'k6-dk-bank': function(){ k6DialBank(); },
+  'k6-dk-later': function(){ k6DialLater(); },
+  'k6-dk-end': function(){ k6DialEnd(); },
+  'k6-dk-end2': function(){ k6DialEnd2(); }
+};
+(function(){
+  var ks = ['1','2','3','4','5','6','7','8','9','*','0','#'];
+  for (var i = 0; i < ks.length; i++){
+    (function(k){ K6ACT['k6-dk-' + k] = function(){ k6DialPush(k); }; })(ks[i]);
+  }
+})();
+
+/* 分发挂钩：接管 k6-* 动作 */
+(function(){
+  var old = window.__act;
+  window.__act = function(act, el, info){
+    if (typeof act === "string" && act.indexOf("k6-") === 0){
+      var f = K6ACT[act];
+      if (typeof f === "function"){ try { f(el, info); } catch (e) {} return; }
+      if (act === 'k6-none') { k6CloseMask(); return; }
+    }
+    if (typeof old === "function") return old(act, el, info);
+  };
+})();
+window.K6ACT = K6ACT;
+window.k6Enter = k6Enter;
+function k6Enter(n){
+  if (n === 4) goK4();
+  else if (n === 5) goK5();
+  else if (n === 6) goK6();
+  else if (n === 7) goK7();
+  else if (n === 8) goK8();
+}
+try {
+  window.__L4 = {
+    w1Render: (typeof w1Render === "function") ? w1Render : null,
+    w1PacketScene: (typeof w1PacketScene === "function") ? w1PacketScene : null,
+    w1ClosePacket: (typeof w1ClosePacket === "function") ? w1ClosePacket : null,
+    w1Menu: (typeof w1Menu === "function") ? w1Menu : null,
+    w1Advance: (typeof w1Advance === "function") ? w1Advance : null,
+    renderSMS: (typeof renderSMS === "function") ? renderSMS : null,
+    goK4: (typeof goK4 === "function") ? goK4 : null,
+    goK5: (typeof goK5 === "function") ? goK5 : null,
+    goK6: (typeof goK6 === "function") ? goK6 : null,
+    goK7: (typeof goK7 === "function") ? goK7 : null,
+    goK8: (typeof goK8 === "function") ? goK8 : null
+  };
+} catch(e){}
+
+})();
+
+</script>
+<script>
+/* =====================================================================
+   v5 目标引导层
+   —— 关卡目标提示（iOS 任务卡）+ 顶部常驻进度（第 N/8 关 · 信任 · 线索）
+   —— 关卡完成判定沿用原生状态（S.done / S.records），不改动任何原生操作
+   —— 信任值归零 → 失败结算；8 关全对且线索齐全 → S 级
+   ===================================================================== */
+(function(){
+"use strict";
+
+var IDS = ["d1","d2","d3","d4","d5","d6","d7","d8"];
+
+/* 每关目标：一句白话，一次只说一件事 */
+var GOALS = [
+  { t: "先弄清这个兼职群是真是假，别垫钱。",
+    x: "查公司资质，或者直接退群拉黑。达成后进入第 2 关。" },
+  { t: "这个 360 元的返利红包，处理掉它，别去领。",
+    x: "点“不领取”按钮。达成后进入第 3 关。" },
+  { t: "核实这条理赔短信，别把订单信息交出去。",
+    x: "从官方 App 里找客服核实。达成后进入第 4 关。" },
+  { t: "这个“内部建仓”的群，核实平台真假，别入金。",
+    x: "截图取证后投诉退群。达成后进入第 5 关。" },
+  { t: "这条“额度已批”的贷款短信，先看清要不要先交钱。",
+    x: "不填不交，举报拉黑。达成后进入第 6 关。" },
+  { t: "这通“公安局”的电话，先想清楚他们会不会这么办案。",
+    x: "挂断后自己拨 96110 核实。达成后进入第 7 关。" },
+  { t: "买家说你的账户被冻结了，先查清楚谁要交钱。",
+    x: "去官方平台核实并举报。达成后进入第 8 关。" },
+  { t: "这个“快递理赔”要你共享屏幕，先想清楚它要拿走什么。",
+    x: "挂断 + 拨 96110 + 银行止付。处置完进入结算。" }
+];
+
+var V5 = { bar: null, card: null, last: -1, hideT: 0, fail: false, prev: -1, gone: {} };
+
+function byId(id){ return document.getElementById(id); }
+
+function v5Done(id){
+  if (S.done && S.done[id]) return true;
+  var rs = S.records || [];
+  for (var i = 0; i < rs.length; i++){ if (rs[i].id === id) return true; }
+  return false;
+}
+function v5DoneCount(){
+  var n = 0;
+  for (var i = 0; i < 8; i++){ if (v5Done(IDS[i])) n++; }
+  return n;
+}
+function v5PhaseBase(p){
+  if (p === "w1") return 0;
+  if (p === "w1pk") return 1;
+  if (p === "sms" || p === "w2sms" || p === "w2" || p === "w2chat" || p === "w2share") return 2;
+  if (p === "w3" || p === "w3chat" || p === "w3call" || p === "w3ask" || p === "w3in" ||
+      p === "ring" || p === "call") return 5;
+  if (p === "transfer" || p === "w3pay") return 6;
+  if (p === "dial" || p === "calllog" || p === "w3end") return 7;
+  if (p === "inv" || p === "invsel") return 3;
+  if (p === "loan" || p === "loansms") return 4;
+  if (p === "cop" || p === "copcall") return 5;
+  if (p === "game" || p === "gamechat") return 6;
+  if (p === "kd" || p === "kdperm") return 7;
+  return 0;
+}
+function v5GamePhase(){
+  var p = S.phase;
+  return !(p === "boot" || p === "home" || p === "chatlist" || p === "result" || p === "fail");
+}
+function v5Cur(){
+  var first = 8;
+  for (var i = 0; i < 8; i++){ if (!v5Done(IDS[i])){ first = i; break; } }
+  var idx = Math.max(v5PhaseBase(S.phase), first);
+  if (idx > 7) idx = 7;
+  if (idx < 0) idx = 0;
+  return idx;
+}
+
+/* 触摸 + click 双通道（微信内 click 常无响应） */
+function v5Tap(el, fn){
+  if (!el) return;
+  var t0 = 0;
+  el.addEventListener("touchend", function(ev){
+    t0 = Date.now();
+    try { ev.preventDefault(); } catch(e){}
+    try { ev.stopPropagation(); } catch(e){}
+    fn(ev);
+  }, { passive: false });
+  el.addEventListener("click", function(ev){
+    if (Date.now() - t0 < 600) return;
+    try { ev.stopPropagation(); } catch(e){}
+    fn(ev);
+  });
+}
+
+function v5BuildBar(){
+  var app = byId("app");
+  if (!app) return;
+  var old = byId("v5bar");
+  if (old){ V5.bar = old; return; }
+  var bar = document.createElement("div");
+  bar.id = "v5bar";
+  bar.className = "hide";
+  var d = "";
+  for (var i = 0; i < 8; i++) d += "<i></i>";
+  bar.innerHTML =
+    '<span class="lv" id="v5lv">第 1 / 8 关</span>' +
+    '<span class="dots" id="v5dots">' + d + '</span>' +
+    '<span class="mt"><span class="tv">信任 <b id="v5tv">100</b></span>' +
+    '<span class="cv">线索 <b id="v5cv">0</b></span></span>';
+  var hud = byId("hud");
+  if (hud && hud.parentNode === app && hud.nextSibling){ app.insertBefore(bar, hud.nextSibling); }
+  else if (hud && hud.parentNode === app){ app.insertBefore(bar, hud.nextSibling); }
+  else { app.appendChild(bar); }
+  V5.bar = bar;
+  v5Tap(bar, function(){
+    if (!v5GamePhase()) return;
+    v5ShowGoal(v5Cur(), true);
+  });
+}
+
+function v5HideGoal(idx){
+  if (V5.card && V5.card.parentNode){ V5.card.classList.remove("show"); }
+  clearTimeout(V5.hideT);
+  /* 记为“本关已收起”：此后本关不再自动弹出，只能点顶部进度条手动再看 */
+  if (typeof idx === "number" && idx >= 0 && idx <= 7) V5.gone[idx] = true;
+}
+
+function v5ShowGoal(idx, force){
+  if (!v5GamePhase()) return;
+  if (idx < 0 || idx > 7) return;
+  var st = byId("stage");
+  if (!st) return;
+  if (!force){
+    /* 关卡过场动画（.trans）期间不弹，等真实内容渲染完成后由轮询补弹一次 */
+    if (st.getElementsByClassName("trans").length) return;
+    /* 本关目标卡已收起（点过「知道了」或自动收起）→ 不再自动弹出 */
+    if (V5.gone[idx]){ v5SyncBar(); return; }
+    /* 卡片已在屏上且就是本关 → 不重建，避免重复弹与闪烁 */
+    if (V5.card && V5.card.parentNode === st &&
+        V5.card.getAttribute("data-i") === String(idx)){ v5SyncBar(); return; }
+  }
+  V5.last = idx;
+  var oldC = byId("v5goal");
+  if (oldC) oldC.remove();
+  var c = document.createElement("div");
+  c.id = "v5goal";
+  c.setAttribute("data-i", String(idx));
+  c.innerHTML =
+    '<div class="gh"><span class="gi">!</span><span id="v5gh"></span></div>' +
+    '<div class="gt" id="v5gt"></div>' +
+    '<div class="gx" id="v5gx"></div>' +
+    '<div class="gb"><span class="gk" id="v5gk"></span>' +
+    '<button class="go pressable" id="v5go" type="button">知道了</button></div>';
+  st.appendChild(c);
+  V5.card = c;
+  byId("v5gh").textContent = "第 " + (idx + 1) + " 关 · 任务";
+  byId("v5gt").textContent = GOALS[idx].t;
+  byId("v5gx").textContent = GOALS[idx].x;
+  byId("v5gk").textContent = idx < 7 ? "目标达成即进入下一关" : "处置完成即进入结算";
+  void c.offsetWidth;
+  c.classList.add("show");
+  v5Tap(byId("v5go"), function(){ v5HideGoal(idx); });
+  clearTimeout(V5.hideT);
+  V5.hideT = setTimeout(function(){ v5HideGoal(idx); }, 4600);
+  v5SyncBar();
+}
+
+function v5SyncBar(){
+  var bar = V5.bar || byId("v5bar");
+  if (!bar) return;
+  var show = v5GamePhase() && !V5.fail;
+  if (show){ bar.classList.remove("hide"); } else { bar.classList.add("hide"); }
+  if (!show) return;
+  var cur = v5Cur();
+  var lv = byId("v5lv");
+  if (lv) lv.textContent = "第 " + (cur + 1) + " / 8 关";
+  var dots = byId("v5dots");
+  if (dots){
+    for (var i = 0; i < dots.children.length; i++){
+      var on = v5Done(IDS[i]);
+      dots.children[i].className = on ? "on" : (i === cur ? "cur" : "");
+    }
+  }
+  var tv = byId("v5tv");
+  if (tv) tv.textContent = String(Math.round(S.trust || 0));
+  var cv = byId("v5cv");
+  if (cv) cv.textContent = String((S.clues || []).length);
+}
+
+function v5Fail(){
+  if (V5.fail) return;
+  V5.fail = true;
+  S.phase = "fail";
+  try { hudShow(false); } catch(e){}
+  if (S.timer){ clearInterval(S.timer); S.timer = null; }
+  try { setSysbar("dark"); } catch(e){}
+  var traps = 0, rs = S.records || [];
+  for (var i = 0; i < rs.length; i++){ if (rs[i].tag === "trap") traps++; }
+  var reached = v5DoneCount();
+  setStage(
+    '<div class="v5fail">' +
+      '<div class="fet">信任归零</div>' +
+      '<div class="fs">你被牵着走到了第 ' + Math.max(1, reached + 1) + ' 关。' +
+        '信任值清零，钱和判断一起交了出去。</div>' +
+      '<div class="fbox">' +
+        '<div class="frow"><span>剩余信任值</span><b>0</b></div>' +
+        '<div class="frow"><span>踩坑次数</span><b>' + traps + '</b></div>' +
+        '<div class="frow"><span>掌握线索</span><b>' + (S.clues || []).length + ' 条</b></div>' +
+        '<div class="frow"><span>通过关卡</span><b>' + reached + ' / 8</b></div>' +
+      '</div>' +
+      '<div class="fknow">这一局的断点：<b>先在官方渠道核实，再动钱。</b>' +
+        '凡是要你垫付、要验证码、要共享屏幕、要转给“朋友”的，都是同一套。</div>' +
+      '<div class="fbtns">' +
+        '<button class="fmain pressable" type="button" data-act="replay">重开这一局</button>' +
+        '<button class="fsub pressable" type="button" data-act="home">回到桌面</button>' +
+      '</div>' +
+    '</div>'
+  );
+  try { sfx("fail"); } catch(e){}
+  try { buzz([40, 120, 40]); } catch(e){}
+  v5SyncBar();
+}
+
+function v5Sync(){
+  v5BuildBar();
+  /* 重开检测：只有真正未开局（桌面 / 会话列表 / 启动页）才复位目标卡状态。
+     注意：绝不能把 "w1"（第 1 关游戏中）算进来——否则第 1 关进行中会被每 700ms
+     误判成“刚重开”，不断重建目标卡，表现为第一关任务卡反复弹出。 */
+  if ((S.records || []).length === 0 && !(S.done && S.done.d1) &&
+      (S.phase === "home" || S.phase === "chatlist" || S.phase === "boot")){
+    V5.fail = false; V5.last = -1; V5.prev = -1; V5.gone = {};
+    var og = byId("v5goal");
+    if (og) og.remove();
+  }
+  v5SyncBar();
+  var cnt = v5DoneCount();
+  if (V5.prev < 0){ V5.prev = cnt; }
+  else if (cnt > V5.prev){
+    var passed = cnt;
+    V5.prev = cnt;
+    if (!V5.fail){ try { toast("✓ 第 " + passed + " 关达成", { dur: 1600 }); } catch(e){} }
+  } else if (cnt < V5.prev){ V5.prev = cnt; }
+  if (v5GamePhase()) v5ShowGoal(v5Cur(), false);
+}
+
+/* ---- 包装渲染入口：每次换屏后同步进度与目标 ---- */
+var _v5SetStage = setStage;
+setStage = function(html){
+  _v5SetStage(html);
+  try { v5Sync(); } catch(e){}
+};
+
+/* ---- 包装决策反馈：反馈卡关闭后判定失败 ---- */
+var _v5Feedback = feedbackStage;
+feedbackStage = function(res, cb){
+  try { v5HideGoal(V5.last); } catch(e){}
+  _v5Feedback(res, function(){
+    if (V5.fail) return;
+    if ((S.trust || 0) <= 0 && S.phase !== "result" && S.phase !== "fail"){
+      v5Fail();
+      return;
+    }
+    if (cb) cb();
+  });
+};
+
+/* ---- 启动 ---- */
+v5BuildBar();
+v5Sync();
+setInterval(function(){ try { v5Sync(); } catch(e){} }, 700);
+
+try { window.__v5 = { sync: v5Sync, cur: v5Cur, fail: v5Fail, state: V5, goals: GOALS }; window.__S = S; } catch(e){}
+
+})();
 
 </script>
 </body>
