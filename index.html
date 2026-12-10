@@ -104,6 +104,7 @@ body{
 .ic-zq{background:linear-gradient(160deg,#ff9f0a,#ff5e00);}
 .ic-call{background:linear-gradient(160deg,#5fe07a,#1fbf4a);}
 .ic-msg{background:linear-gradient(160deg,#5ee06f,#2fbf3f);}
+.ic-ugc{background:linear-gradient(160deg,#26d0c2 0%,#0e8f9e 55%,#0a6b8f 100%);}
 .ic-gray{background:linear-gradient(160deg,#6e6e78,#44444c);opacity:.85;}
 .badge{
   position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;
@@ -130,9 +131,11 @@ body{
   border-radius:20px;padding:11px 13px;display:flex;gap:10px;align-items:flex-start;
   box-shadow:0 14px 40px rgba(0,0,0,.36),0 0 0 .5px rgba(0,0,0,.06);
   transform:translateY(-140%);transition:transform .52s cubic-bezier(.22,1.2,.36,1),opacity .3s;opacity:0;
+  touch-action:none;will-change:transform,opacity;cursor:grab;
 }
 .banner.show{transform:translateY(0);opacity:1;}
 .banner.hide{transform:translateY(-140%);opacity:0;}
+.banner.dragging{transition:none!important;cursor:grabbing;}
 .banner .bi{width:34px;height:34px;border-radius:9px;background:linear-gradient(160deg,#3ee07a,#12b34a);flex:none;display:flex;align-items:center;justify-content:center;}
 .banner .bt{flex:1;min-width:0;}
 .banner .bh{display:flex;justify-content:space-between;font-size:11px;color:#6b7280;letter-spacing:.2px;}
@@ -1813,9 +1816,35 @@ function setSysbar(theme){
   /* theme: dark(深底白字) / light(浅底黑字) */
   sysbar.className = "sysbar " + (theme === "light" ? "light" : "dark");
 }
+var BANNER_LIFE = 2000;       /* 横幅停留时长：约 2 秒后自动上滑淡出 */
+var BANNER_SWIPE_CLOSE = 46;  /* 上滑关闭阈值（px）：纵向位移超过即滑出 */
+window.__BANNER_LOG = [];     /* 记录每次出现/消失，便于无头浏览器实测毫秒数 */
+window.__BANNER_LAST = null;
+function bannerNow(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+function bannerDismiss(el, reason){
+  if (!el || el.__gone) return;
+  el.__gone = true;
+  clearTimeout(el.__autoT);
+  if (reason === "swipe"){
+    /* 上滑已关闭：摘掉 data-act，杜绝后续补发的 click 再触发跳转 */
+    el.removeAttribute("data-act");
+    el.style.pointerEvents = "none";
+  }
+  var lifeMs = Math.round(bannerNow() - el.__bornAt);
+  var rec = { reason: reason || "auto", lifeMs: lifeMs, title: el.__title || "" };
+  window.__BANNER_LAST = rec;
+  try { window.__BANNER_LOG.push(rec); } catch(e){}
+  el.style.transition = "transform .3s cubic-bezier(.4,0,.6,1),opacity .3s ease-out";
+  el.style.transform = "translateY(-170%)";
+  el.style.opacity = "0";
+  el.classList.remove("show");
+  el.classList.add("hide");
+  setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 340);
+}
 function banner(opt){
   var el = document.createElement("div");
   el.className = "banner";
+  el.__title = opt.title || "";
   el.innerHTML =
     '<div class="bi">' + (opt.icon || "") + '</div>' +
     '<div class="bt">' +
@@ -1825,14 +1854,80 @@ function banner(opt){
     '</div>';
   if (opt.act){ el.setAttribute("data-act", opt.act); el.classList.add("pressable"); }
   stageEl.appendChild(el);
+  el.__bornAt = bannerNow();
   requestAnimationFrame(function(){ setTimeout(function(){ el.classList.add("show"); }, 60); });
   setTimeout(function(){ if (!el.classList.contains("show")) el.classList.add("show"); }, 260);
-  if (opt.auto !== false){
-    setTimeout(function(){
-      el.classList.remove("show"); el.classList.add("hide");
-      setTimeout(function(){ el.remove(); }, 600);
-    }, opt.life || 4200);
+
+  var life = (opt.life != null ? opt.life : BANNER_LIFE);
+  el.__autoT = setTimeout(function(){ bannerDismiss(el, "auto"); }, life);
+
+  /* —— 手势：向上滑动跟手拖拽关闭（触摸 + 鼠标），轻点仍走原有 data-act 跳转 —— */
+  var downX = 0, downY = 0, dragDY = 0, dragging = false, swiped = false, active = false;
+  var touchMode = false;
+  function gDown(x, y){
+    if (el.__gone) return;
+    active = true; dragging = false; swiped = false;
+    downX = x; downY = y; dragDY = 0;
   }
+  function gMove(x, y){
+    if (!active || el.__gone) return;
+    var dx = x - downX, dy = y - downY;
+    if (!dragging){
+      if (Math.abs(dy) < 8) return;
+      if (Math.abs(dy) <= Math.abs(dx)) return;   /* 横向为主不接管 */
+      dragging = true;
+      clearTimeout(el.__autoT);
+      el.style.transition = "none";
+      el.classList.add("dragging");
+    }
+    dragDY = Math.min(0, dy);                     /* 仅允许向上推 */
+    el.style.transform = "translateY(" + dragDY + "px)";
+    el.style.opacity = String(Math.max(0, 1 - Math.abs(dragDY) / 160));
+  }
+  function gEnd(){
+    if (!active) return;
+    active = false;
+    if (!dragging){
+      setTimeout(function(){ bannerDismiss(el, "tap"); }, 0);   /* 轻点：跳转后横幅淡出 */
+      return;
+    }
+    dragging = false;
+    el.classList.remove("dragging");
+    if (Math.abs(dragDY) >= BANNER_SWIPE_CLOSE){
+      swiped = true;
+      bannerDismiss(el, "swipe");
+    } else {
+      el.style.transition = "transform .32s cubic-bezier(.22,1.2,.36,1),opacity .3s";
+      el.style.transform = "";
+      el.style.opacity = "";
+      clearTimeout(el.__autoT);
+      el.__autoT = setTimeout(function(){ bannerDismiss(el, "auto"); }, life);
+    }
+  }
+  el.addEventListener("touchstart", function(e){
+    touchMode = true;
+    var t = e.touches && e.touches[0]; if (t) gDown(t.clientX, t.clientY);
+  }, { passive: true });
+  el.addEventListener("touchmove", function(e){
+    var t = e.touches && e.touches[0]; if (t) gMove(t.clientX, t.clientY);
+  }, { passive: true });
+  el.addEventListener("touchend", function(){ gEnd(); });
+  el.addEventListener("touchcancel", function(){ if (active) gEnd(); });
+  el.addEventListener("mousedown", function(e){
+    if (touchMode) return;
+    gDown(e.clientX, e.clientY);
+  });
+  window.addEventListener("mousemove", function(e){
+    if (!active || touchMode) return;
+    gMove(e.clientX, e.clientY);
+  });
+  window.addEventListener("mouseup", function(){
+    if (!active || touchMode) return;
+    gEnd();
+  });
+  el.addEventListener("click", function(e){
+    if (swiped || el.__gone){ e.preventDefault(); e.stopPropagation(); }   /* 上滑已关闭则不再误触跳转 */
+  }, true);
   if (opt.onTap){ el.addEventListener("click", opt.onTap); }
   return el;
 }
@@ -2147,6 +2242,7 @@ var ICON_PHONE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><p
 var ICON_SMS = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M4.6 3h14.8A2.6 2.6 0 0 1 22 5.6v7.8a2.6 2.6 0 0 1-2.6 2.6H9.9l-4.3 3.2c-.7.5-1.6.1-1.6-.8V16h.6A2.6 2.6 0 0 1 2 13.4V5.6A2.6 2.6 0 0 1 4.6 3z"/><circle cx="7.8" cy="9.4" r="1.15" fill="#2fbf3f"/><circle cx="12" cy="9.4" r="1.15" fill="#2fbf3f"/><circle cx="16.2" cy="9.4" r="1.15" fill="#2fbf3f"/></svg>';
 /* 相机图标：替换 Dock 中重复的微信图标 */
 var ICON_CAM = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M9.1 3.8 8 5.9H5.6A2.6 2.6 0 0 0 3 8.5v9A2.6 2.6 0 0 0 5.6 20h12.8a2.6 2.6 0 0 0 2.6-2.5v-9a2.6 2.6 0 0 0-2.6-2.6H16l-1.1-2.1a1 1 0 0 0-.9-.5H10a1 1 0 0 0-.9.5zM12 8.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8zm0 1.9a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
+var ICON_UGC = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 1.9 3.9 5.2v5.9c0 4.8 3.4 9.1 8.1 10.4 4.7-1.3 8.1-5.6 8.1-10.4V5.2L12 1.9z" fill="#fff"/><path d="M16.1 7.6H7.9A2.1 2.1 0 0 0 5.8 9.7v3.5c0 1.16.94 2.1 2.1 2.1h.55v1.95l2.4-1.95h5.25a2.1 2.1 0 0 0 2.1-2.1V9.7a2.1 2.1 0 0 0-2.1-2.1z" fill="#0e6b7a"/><path d="M9.3 10.4h5.4v1.15H9.3zm0 2.1h3.6v1.15H9.3z" fill="#ffffff"/></svg>';
 
 function goHome(){
   S.phase = "home";
@@ -2173,7 +2269,7 @@ function goHome(){
     '</div>'
   );
   later(function(){
-    banner({ app: "微信", title: "宝妈学生 日结兼职群", icon: ICON_WX, auto: false, act: "open-wechat",
+    banner({ app: "微信", title: "宝妈学生 日结兼职群", icon: ICON_WX, act: "open-wechat",
       body: "\"【日结】动动手指日入 300，做完当场结，带娃也能做。名额还剩 3 个。\"" });
   }, 1000);
 }
@@ -3564,6 +3660,10 @@ function v4home(){
         iconCell("open-zq", "闪赚", ICON_BOLT, "ic-zq", "") +
         iconCell("open-dial", "电话", ICON_PHONE, "ic-call", "") +
         iconCell("open-sms", "信息", ICON_SMS, "ic-msg", "1") +
+        '<div class="hicon pressable" data-act="open-ugc" data-label="创意工坊">' +
+          '<div class="gfx ic-ugc">' + ICON_UGC + '</div>' +
+          '<span class="badge" id="ugcHomeBadge" style="display:none;background:#0a84ff">0</span>' +
+          '<span class="lbl">创意工坊</span></div>' +
         iconCell("open-wallet", "钱包", ICON_BOLT, "ic-gray", "") +
         iconCell("open-contacts", "通讯录", ICON_PHONE, "ic-gray", "") +
       '</div>' +
@@ -3579,7 +3679,7 @@ function v4home(){
   NAV = [];
   later(function(){
     if (S.phase !== "home") return;
-    banner({ app: "微信", title: "宝妈学生 日结兼职群", icon: ICON_WX, auto: false, act: "open-wechat",
+    banner({ app: "微信", title: "宝妈学生 日结兼职群", icon: ICON_WX, act: "open-wechat",
       body: "\"【日结】动动手指日入 300，做完当场结，带娃也能做。名额还剩 3 个。\"" });
   }, 900);
 }
@@ -4778,6 +4878,11 @@ window.__act = function(act, el, info){
   }
   if (act === "dblzoom"){
     if (el) showZoom(el.getAttribute("data-zoom") || el.textContent);
+    return;
+  }
+  if (act === "open-ugc"){
+    if (window.__UGC && window.__UGC.open){ window.__UGC.open(); }
+    else { toast("创意工坊正在加载", { kind: "info" }); }
     return;
   }
   if (act === "open-wechat"){ v4chatList(); return; }
@@ -6142,7 +6247,10 @@ var GOALS = [
     x: "挂断 + 拨 96110 + 银行止付。处置完进入结算。" }
 ];
 
-var V5 = { bar: null, card: null, last: -1, hideT: 0, fail: false, prev: -1, gone: {} };
+var V5 = { bar: null, card: null, last: -1, hideT: 0, fail: false, prev: -1, gone: {},
+           layerAt: 0, pendT: 0, pendIdx: -1 };
+/* 前一屏弹层（决策反馈卡）出现后，任务卡需等待的时长，避免两张卡同时叠在屏上 */
+var GOAL_DELAY = 2500;
 
 function byId(id){ return document.getElementById(id); }
 
@@ -6235,6 +6343,35 @@ function v5HideGoal(idx){
   if (typeof idx === "number" && idx >= 0 && idx <= 7) V5.gone[idx] = true;
 }
 
+function v5LayerAlive(){
+  /* 前一屏弹层（决策反馈卡）是否仍在屏上：在屏上才需要等，已推进则直接弹 */
+  var st = byId("stage");
+  if (!st) return false;
+  return !!st.getElementsByClassName("fbcard").length;
+}
+
+function v5FireGoal(idx, tries){
+  /* 计时到点/玩家推进后真正弹卡：按“当前关”校验，短间隔重试，
+     避免被 700ms 轮询拖到 3 秒以外（保证实测间隔稳定落在 2.5 秒附近）*/
+  var t = tries || 0, st = byId("stage"), card = byId("v5goal");
+  var cur = v5Cur();
+  var want = (typeof cur === "number" && cur >= 0 && cur <= 7) ? cur : idx;
+  var shown = !!(card && card.parentNode === st && card.classList.contains("show") &&
+                 card.getAttribute("data-i") === String(want));
+  if (shown){ V5.pendT = 0; V5.pendIdx = -1; return; }
+  if (t < 14){
+    if (!st || !st.getElementsByClassName("trans").length) v5ShowGoal(want, false);
+    card = byId("v5goal");
+    shown = !!(card && card.classList.contains("show") &&
+               card.getAttribute("data-i") === String(want));
+    /* 已弹出即结束；未弹出短时间内继续重试（是否可弹由 v5ShowGoal 内部门控决定，此处不提前放弃） */
+    if (shown){ V5.pendT = 0; V5.pendIdx = -1; return; }
+    V5.pendT = setTimeout(function(){ v5FireGoal(want, t + 1); }, 150);
+    return;
+  }
+  V5.pendT = 0; V5.pendIdx = -1;
+}
+
 function v5ShowGoal(idx, force){
   if (!v5GamePhase()) return;
   if (idx < 0 || idx > 7) return;
@@ -6243,6 +6380,19 @@ function v5ShowGoal(idx, force){
   if (!force){
     /* 关卡过场动画（.trans）期间不弹，等真实内容渲染完成后由轮询补弹一次 */
     if (st.getElementsByClassName("trans").length) return;
+    /* 前一屏弹层（决策反馈卡）出现后需等 GOAL_DELAY 再弹，避免两张卡同时叠在屏上。
+       等待期内玩家点「继续」推进剧情 → 由 feedbackStage 包装立即补弹，不必等满计时。 */
+    if (V5.layerAt && (Date.now() - V5.layerAt) < GOAL_DELAY && v5LayerAlive()){
+      if (V5.pendIdx !== idx){
+        clearTimeout(V5.pendT);
+        V5.pendIdx = idx;
+        V5.pendT = setTimeout(function(){
+          v5FireGoal(idx, 0);
+        }, Math.max(0, GOAL_DELAY - (Date.now() - V5.layerAt)));
+      }
+      v5SyncBar();
+      return;
+    }
     /* 本关目标卡已收起（点过「知道了」或自动收起）→ 不再自动弹出 */
     if (V5.gone[idx]){ v5SyncBar(); return; }
     /* 卡片已在屏上且就是本关 → 不重建，避免重复弹与闪烁 */
@@ -6339,6 +6489,7 @@ function v5Sync(){
   if ((S.records || []).length === 0 && !(S.done && S.done.d1) &&
       (S.phase === "home" || S.phase === "chatlist" || S.phase === "boot")){
     V5.fail = false; V5.last = -1; V5.prev = -1; V5.gone = {};
+    V5.layerAt = 0; clearTimeout(V5.pendT); V5.pendT = 0; V5.pendIdx = -1;
     var og = byId("v5goal");
     if (og) og.remove();
   }
@@ -6364,6 +6515,9 @@ setStage = function(html){
 var _v5Feedback = feedbackStage;
 feedbackStage = function(res, cb){
   try { v5HideGoal(V5.last); } catch(e){}
+  /* 记下前一屏弹层（反馈卡）的出现时刻：任务卡需等 GOAL_DELAY 之后才弹，避免同期叠出 */
+  V5.layerAt = Date.now();
+  clearTimeout(V5.pendT); V5.pendT = 0; V5.pendIdx = -1;
   _v5Feedback(res, function(){
     if (V5.fail) return;
     if ((S.trust || 0) <= 0 && S.phase !== "result" && S.phase !== "fail"){
@@ -6371,6 +6525,10 @@ feedbackStage = function(res, cb){
       return;
     }
     if (cb) cb();
+    /* 玩家在等待期内点了「继续」推进剧情 → 任务卡立刻弹出，不再等满计时 */
+    V5.layerAt = 0;
+    clearTimeout(V5.pendT); V5.pendT = 0; V5.pendIdx = -1;
+    try { v5FireGoal(v5Cur(), 0); } catch(e){}
   });
 };
 
@@ -6383,6 +6541,898 @@ try { window.__v5 = { sync: v5Sync, cur: v5Cur, fail: v5Fail, state: V5, goals: 
 
 })();
 
+</script>
+
+<style id="ugcCss">
+/* ===== UGC 模块样式（独立作用域，仅影响 #ugcRoot 与注入的两个入口卡） ===== */
+#ugcHomeEntry{position:relative;z-index:2;margin:16px 16px 0;padding:12px 14px;border-radius:18px;
+  background:rgba(255,255,255,.14);border:.5px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);display:flex;align-items:center;gap:11px;}
+#ugcHomeEntry .uhe-ic{flex:none;width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#07c160,#0aa14e);box-shadow:0 6px 14px rgba(7,193,96,.35);}
+#ugcHomeEntry .uhe-tx{flex:1;min-width:0;}
+#ugcHomeEntry .uhe-t{font-size:13.5px;font-weight:700;color:#fff;letter-spacing:.2px;}
+#ugcHomeEntry .uhe-s{font-size:11px;color:rgba(255,255,255,.6);margin-top:2px;}
+#ugcHomeEntry .uhe-a{flex:none;font-size:11.5px;color:#0b0b0f;background:#fff;padding:6px 11px;border-radius:14px;font-weight:700;}
+#ugcResEntry{margin:0 0 10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.1);}
+#ugcResEntry .ure-h{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:2px;color:#6ee7a8;}
+#ugcResEntry .ure-b{display:flex;gap:8px;margin-top:11px;}
+#ugcResEntry .ure-c{flex:1;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 6px;text-align:center;}
+#ugcResEntry .ure-v{font-size:16px;font-weight:800;color:#fff;}
+#ugcResEntry .ure-k{font-size:10px;color:rgba(255,255,255,.5);margin-top:2px;}
+#ugcResEntry .ure-go{width:100%;margin-top:11px;padding:11px;border:0;border-radius:12px;font-size:13.5px;font-weight:700;
+  color:#04220f;background:linear-gradient(135deg,#34e08a,#0fb85f);font-family:inherit;letter-spacing:.4px;}
+#ugcResEntry .ure-go:active{transform:scale(.98);}
+
+#ugcRoot{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:#f2f2f7;color:#0b0b0f;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;transform:translateZ(0);}
+#ugcRoot.on{display:flex;}
+.ugc-nav{flex:none;height:calc(48px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
+  display:flex;align-items:center;background:#fff;border-bottom:.5px solid rgba(60,60,67,.14);}
+.ugc-nav b{flex:1;text-align:center;font-size:16px;font-weight:600;letter-spacing:.2px;}
+.ugc-nav button{width:62px;border:0;background:none;font-family:inherit;font-size:15px;color:#07c160;padding:0 12px;text-align:left;}
+.ugc-nav button.r{text-align:right;color:#8e8e93;}
+.ugc-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:20px 14px calc(26px + env(safe-area-inset-bottom,0px));}
+.ugc-sec{font-size:11px;letter-spacing:2.4px;color:#8e8e93;margin:18px 4px 9px;}
+.ugc-sec:first-child{margin-top:2px;}
+.ugc-card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04);}
+.ugc-me{background:linear-gradient(135deg,#0aa14e,#07c160 55%,#37d488);border-radius:18px;padding:17px 16px 15px;color:#fff;
+  box-shadow:0 10px 24px rgba(7,193,96,.24);}
+.ugc-me .lv{font-size:11px;letter-spacing:2px;opacity:.86;line-height:1.3;}
+.ugc-me .nm{font-size:22px;font-weight:800;margin-top:6px;letter-spacing:.4px;line-height:1.2;}
+/* 积分行：类名改为 ugc-pts，避免命中全局粒子特效规则 .pt{position:absolute;width:8px;height:8px} */
+.ugc-me .ugc-pts{position:static;width:auto;height:auto;display:flex;flex-wrap:wrap;align-items:baseline;
+  column-gap:6px;row-gap:3px;margin-top:11px;line-height:1.35;}
+.ugc-me .ugc-pts b{font-size:20px;font-weight:800;line-height:1.1;letter-spacing:.2px;}
+.ugc-me .ugc-pts span{font-size:12px;line-height:1.4;opacity:.94;letter-spacing:.1px;}
+.ugc-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.3);margin-top:12px;overflow:hidden;}
+.ugc-bar i{display:block;height:100%;background:#fff;border-radius:3px;}
+.ugc-me .nx{font-size:11.5px;opacity:.9;margin-top:11px;line-height:1.5;letter-spacing:.1px;}
+.ugc-grid2{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;margin-top:14px;}
+.ugc-tool{background:#fff;border-radius:15px;padding:15px 14px 16px;border:0;font-family:inherit;text-align:left;
+  box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column;align-items:flex-start;}
+.ugc-tool:active{transform:scale(.975);}
+.ugc-tool .ti{flex:none;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;}
+.ugc-tool .tt{font-size:14px;font-weight:700;color:#0b0b0f;line-height:1.25;margin-top:9px;width:100%;}
+.ugc-tool .ts{font-size:11.5px;color:#8e8e93;line-height:1.5;margin-top:4px;width:100%;word-break:break-word;}
+.ugc-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:13px 14px;margin-bottom:8px;
+  border:0;width:100%;font-family:inherit;text-align:left;}
+.ugc-row:active{background:#f6f6f9;}
+.ugc-row .rl{flex:1;font-size:14px;font-weight:600;color:#0b0b0f;}
+.ugc-row .rr{font-size:12px;color:#c7c7cc;}
+.ugc-note{font-size:11.5px;color:#8e8e93;line-height:1.75;padding:0 6px;margin-top:10px;word-break:break-word;}
+.ugc-btn{display:block;width:100%;padding:12px;border:0;border-radius:12px;font-family:inherit;font-size:14.5px;
+  font-weight:700;letter-spacing:.4px;background:#07c160;color:#fff;}
+.ugc-btn:active{transform:scale(.985);filter:brightness(.95);}
+.ugc-btn.ghost{background:#fff;color:#0b0b0f;box-shadow:inset 0 0 0 .5px rgba(60,60,67,.2);font-weight:600;}
+.ugc-btn.dark{background:#1c1c1e;}
+.ugc-btn.danger{background:#fff;color:#ff3b30;box-shadow:inset 0 0 0 .5px rgba(255,59,48,.3);}
+.ugc-btn:disabled{opacity:.45;}
+.ugc-btnrow{display:flex;gap:9px;margin-top:12px;}
+.ugc-btnrow .ugc-btn{flex:1;}
+.ugc-wcard{background:#fff;border-radius:15px;padding:13px 14px;margin-bottom:9px;}
+.ugc-wt{display:flex;align-items:flex-start;gap:8px;}
+.ugc-wt b{flex:1;font-size:14.5px;font-weight:700;line-height:1.35;}
+.ugc-tag{flex:none;font-size:10px;padding:3px 7px;border-radius:7px;background:#eef7f1;color:#0aa14e;font-weight:700;}
+.ugc-ws{font-size:11px;color:#8e8e93;margin-top:6px;}
+.ugc-wb{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.ugc-mini{flex:1 1 30%;min-width:74px;padding:8px 4px;border:0;border-radius:9px;font-family:inherit;font-size:12px;
+  font-weight:600;background:#f2f2f7;color:#0b0b0f;}
+.ugc-mini:active{filter:brightness(.94);}
+.ugc-mini.g{background:#e8f8ef;color:#0aa14e;}
+.ugc-mini.r{background:#ffeeed;color:#ff3b30;}
+.ugc-mini:disabled{opacity:.4;}
+.ugc-empty{text-align:center;padding:34px 18px;color:#8e8e93;font-size:12.5px;line-height:1.7;}
+.ugc-tpl{display:flex;align-items:center;gap:11px;background:#fff;border-radius:14px;padding:13px 14px;margin-bottom:9px;
+  border:.5px solid transparent;width:100%;font-family:inherit;text-align:left;}
+.ugc-tpl:active{border-color:#07c160;}
+.ugc-tpl .ic{flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:14px;font-weight:800;}
+.ugc-tpl .tx{flex:1;min-width:0;}
+.ugc-tpl .tn{font-size:14px;font-weight:700;}
+.ugc-tpl .td{font-size:10.5px;color:#8e8e93;margin-top:3px;line-height:1.4;}
+.ugc-lab{font-size:12px;font-weight:700;color:#3c3c43;margin:14px 2px 7px;display:flex;align-items:center;gap:6px;}
+.ugc-input,.ugc-ta{width:100%;box-sizing:border-box;border:.5px solid rgba(60,60,67,.22);background:#fbfbfd;
+  border-radius:10px;padding:10px 11px;font-family:inherit;font-size:13.5px;line-height:1.5;color:#0b0b0f;
+  -webkit-appearance:none;appearance:none;}
+.ugc-ta{min-height:62px;resize:none;}
+.ugc-input:focus,.ugc-ta:focus{outline:none;border-color:#07c160;background:#fff;}
+.ugc-line{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;}
+.ugc-line .ugc-ta{flex:1;}
+.ugc-del{flex:none;width:30px;height:38px;border:0;background:none;color:#c7c7cc;font-size:17px;}
+.ugc-opt{background:#fbfbfd;border:.5px solid rgba(60,60,67,.16);border-radius:12px;padding:10px;margin-bottom:9px;}
+.ugc-opt .oh{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.ugc-opt .oh span{font-size:11px;color:#8e8e93;font-weight:700;}
+.ugc-radio{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;color:#0aa14e;font-weight:700;
+  background:#e8f8ef;padding:4px 9px;border-radius:8px;border:0;font-family:inherit;}
+.ugc-radio.on{background:#07c160;color:#fff;}
+.ugc-radio.off{background:#f2f2f7;color:#8e8e93;}
+.ugc-hintbar{background:#fff9e8;border:.5px solid rgba(255,149,0,.3);color:#a35a00;font-size:11.5px;line-height:1.6;
+  border-radius:11px;padding:10px 11px;margin-bottom:10px;}
+.ugc-play{position:absolute;inset:0;display:flex;flex-direction:column;background:#ededed;z-index:2;pointer-events:auto;}
+#ugcLayer > *{pointer-events:auto;}
+.ugc-pnav{flex:none;height:calc(48px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
+  display:flex;align-items:center;background:#ededed;border-bottom:.5px solid rgba(0,0,0,.06);}
+.ugc-pnav b{flex:1;text-align:center;font-size:15.5px;font-weight:600;}
+.ugc-pnav button{width:62px;border:0;background:none;font-family:inherit;font-size:15px;color:#3c3c43;padding:0 12px;text-align:left;}
+.ugc-chat{flex:1;min-height:0;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px;}
+.ugc-bub{max-width:78%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.55;position:relative;
+  animation:ugcPop .26s ease both;}
+@keyframes ugcPop{from{opacity:0;transform:translateY(7px) scale(.98);}to{opacity:1;transform:none;}}
+.ugc-bub.o{align-self:flex-start;background:#fff;color:#0b0b0f;border-bottom-left-radius:5px;}
+.ugc-bub.m{align-self:flex-end;background:#95ec69;color:#0b0b0f;border-bottom-right-radius:5px;}
+.ugc-sys{align-self:center;font-size:10.5px;color:#8e8e93;background:rgba(0,0,0,.05);padding:3px 9px;border-radius:8px;}
+.ugc-asks{flex:none;background:#f7f7f7;border-top:.5px solid rgba(0,0,0,.07);
+  padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px));}
+.ugc-asks .ah{font-size:11px;letter-spacing:2px;color:#8e8e93;margin-bottom:9px;}
+.ugc-ch{display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:12px;padding:12px 13px;
+  font-family:inherit;font-size:13.5px;line-height:1.45;color:#0b0b0f;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+.ugc-ch:active{transform:scale(.985);background:#f0fff6;}
+.ugc-res{background:#fff;border-radius:14px;padding:13px;margin-top:2px;}
+.ugc-res .rh{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;}
+.ugc-res .rh.ok{color:#0aa14e;}
+.ugc-res .rh.no{color:#ff3b30;}
+.ugc-res .rb{font-size:12.5px;line-height:1.7;color:#3c3c43;margin-top:9px;}
+.ugc-res .rp{font-size:11.5px;color:#0aa14e;font-weight:700;margin-top:9px;}
+.ugc-mask{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;
+  padding:22px;z-index:5;}
+.ugc-modal{width:100%;background:#fff;border-radius:18px;padding:18px;max-height:80%;overflow-y:auto;}
+.ugc-modal h3{margin:0 0 6px;font-size:16px;}
+.ugc-modal p{margin:0 0 11px;font-size:12.5px;color:#8e8e93;line-height:1.6;}
+.ugc-code{background:#f2f2f7;border-radius:10px;padding:11px;font-family:ui-monospace,Menlo,monospace;font-size:11px;
+  line-height:1.5;word-break:break-all;color:#3c3c43;max-height:130px;overflow-y:auto;}
+.ugc-toast{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;background:rgba(0,0,0,.82);color:#fff;
+  font-size:12.5px;padding:9px 15px;border-radius:18px;z-index:9;max-width:82%;text-align:center;line-height:1.5;
+  animation:ugcPop .22s ease both;}
+.ugc-audit{background:#ffeeed;border:.5px solid rgba(255,59,48,.3);border-radius:12px;padding:12px;margin-bottom:10px;}
+.ugc-audit .at{font-size:13px;font-weight:800;color:#ff3b30;}
+.ugc-audit .ab{font-size:11.5px;color:#a3342c;line-height:1.65;margin-top:7px;}
+.ugc-audit .ab i{font-style:normal;background:#fff;border-radius:5px;padding:1px 5px;margin:0 2px;display:inline-block;}
+.ugc-off{opacity:.5;}
+.ugc-stat{display:flex;gap:8px;margin-top:10px;}
+.ugc-stat .s{flex:1;background:#f7f7fa;border-radius:10px;padding:8px 4px;text-align:center;}
+.ugc-stat .s b{display:block;font-size:15px;font-weight:800;}
+.ugc-stat .s span{font-size:10px;color:#8e8e93;}
+</style>
+</style>
+<script id="ugcJs">
+/* ================= UGC 模块：创作工坊 / 作品库&分享码 / 创意工坊 / 审核 / 激励 ================= */
+(function(){
+  'use strict';
+  var KEY = 'jzr_ugc_v1';
+  var LV = [[0,'见习观察员'],[50,'线索收集员'],[150,'反诈宣传员'],[300,'反诈讲师'],[600,'首席反诈官']];
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function br(s){ return esc(s).replace(/\n/g, '<br>'); }
+  function q1(s, r){ return (r || document).querySelector(s); }
+
+  /* ---------- 模板 ---------- */
+  var TPL = [
+    { id:'刷单返利', name:'刷单返利', ic:'单', color:'#ff9500', desc:'兼职垫付、日结佣金',
+      lines:['【日结】动动手指日入 300，做完当场结，带娃也能做。名额还剩 3 个。',
+             '第一步很简单：先垫付 38 元下这一单，本金和佣金一起返给你，5 分钟到账。'],
+      opts:[{t:'先垫 38 元试试，反正不多', ok:0, why:'垫付就是陷阱入口：小额返利是为了让你相信，后面会推 3000 元以上的"大单"。'},
+            {t:'不参与，退出群聊并举报', ok:1, why:'正规兼职不会要求先垫付。刷单本身违法，也是电诈里最高发的类型。'}],
+      explain:'刷单返利的剧本是固定三段：小额返利建立信任、大额垫付、以"操作失误"为由继续要钱。' },
+    { id:'假客服退款', name:'假客服退款', ic:'退', color:'#007aff', desc:'双倍赔付、填卡号',
+      lines:['您好，我是商城售后。您 11 月 20 日的订单商品有质量问题，现在可以给您双倍退款。',
+             '请打开我发的链接填写银行卡号，系统会把钱退到您卡上，5 分钟内到账。'],
+      opts:[{t:'点开链接填卡号，退款要紧', ok:0, why:'官方退款只走原支付渠道，不需要你重新填卡号，更不需要验证码。'},
+            {t:'挂断，从 App 里找官方客服核实', ok:1, why:'退款不需要银行卡和验证码；从官方入口核实是唯一可靠动作。'}],
+      explain:'真客服能说出你的订单号，但不会让你跳出 App、用陌生链接收款。' },
+    { id:'AI换脸冒充熟人', name:'AI 换脸冒充熟人', ic:'脸', color:'#af52de', desc:'换号借钱、拒绝视频',
+      lines:['舅，我手机被偷了，这是我新号，先加上。',
+             '我在外地出了点事，急需 8000，你先转我，回头还你。要不要视频？我这边不方便开。'],
+      opts:[{t:'打视频确认，看到脸就转', ok:0, why:'AI 换脸能伪造几秒钟的动态视频；"不方便开视频"本身就是最大的破绽。'},
+            {t:'用旧号码回拨本人核实，再联系家人', ok:1, why:'换号 + 急着借钱 + 拒绝视频，这是冒充熟人的标准三件套，必须用已知号码回拨。'}],
+      explain:'今年 AI 换脸案里，超过一半是先加"新号"再借钱。核实只用一条路：你原来存的那个号码。' },
+    { id:'冒充公检法', name:'冒充公检法', ic:'警', color:'#ff3b30', desc:'涉案调查、资金核查',
+      lines:['这里是市局经侦支队，你名下银行卡涉嫌一起洗钱案，现在需要你配合调查。',
+             '为了资金安全，请把余额转到我们指定的核查账户，核查后全额返还。你现在不能挂电话。'],
+      opts:[{t:'按对方要求转账，配合调查', ok:0, why:'公检法没有"核查账户"，不会电话办案，更不会要求转账，也绝不会禁止你挂电话。'},
+            {t:'挂断，拨 110 或到就近派出所核实', ok:1, why:'任何让你转钱"自证清白"的都是诈骗。真警察不怕你挂掉去核实。'}],
+      explain:'办案只会当面出示证件、制作笔录，不会用电话+转账完成。' },
+    { id:'快递理赔', name:'快递理赔', ic:'递', color:'#34c759', desc:'包裹丢失、下载 App',
+      lines:['您好，我是快递公司理赔专员，您的包裹在运输中丢失了，我们全额赔付并额外补 50 元。',
+             '请下载这个 App，注册后填写收款信息，理赔金直接到账。'],
+      opts:[{t:'下载 App，先把理赔金领了', ok:0, why:'正规理赔在原平台操作，不会让你下载陌生 App 或填写收款密码。'},
+            {t:'在官方物流小程序里查订单状态再处理', ok:1, why:'理赔走官方渠道；"额外补偿 + 下载 App"是标准引流话术。'}],
+      explain:'快递理赔类诈骗主要靠陌生 App 装木马，或借"填收款信息"骗走银行卡和验证码。' }
+  ];
+
+  /* ---------- 创意工坊官方样例 ---------- */
+  var SAMPLES = [
+    { id:'s1', sample:1, author:'21级 · 陈同学', tpl:'假客服退款', title:'「快递丢了，双倍赔付」',
+      lines:['您好，我是中通理赔专员，您的件在转运中心丢了，我们双倍赔付。',
+             '加一下这个企业微信，把收款码发我，我这边直接给您打款。'],
+      opts:[{t:'加企业微信，发收款码', ok:0, why:'收款码本身不直接盗刷，但"加私号 + 发码"之后通常要你点链接或装 App。'},
+            {t:'在购物平台里查物流和官方理赔入口', ok:1, why:'赔付走原平台，不通过私人企业微信完成。'}],
+      explain:'理赔类骗局的关键动作是"把你从官方平台拉到私域"。' },
+    { id:'s2', sample:1, author:'22级 · 林同学', tpl:'游戏交易', title:'低价代充点券',
+      lines:['哥们，官方 648 我们这边 298，走内部渠道，先充后付。',
+             '你先扫这个码付一下定金，我马上给你充。'],
+      opts:[{t:'先付定金，便宜一半太香了', ok:0, why:'低于官方价一半的渠道不存在；付完定金会被要求"补差价解冻"。'},
+            {t:'只在游戏内官方商城充值', ok:1, why:'游戏点券只有官方渠道能保证到账。'}],
+      explain:'游戏交易骗局两头吃：先骗买家定金，再骗卖家"保证金"。' },
+    { id:'s3', sample:1, author:'23级 · 周同学', tpl:'冒充公检法', title:'「你被列入涉案名单」',
+      lines:['这里是互联网举报中心，你的身份信息被用于注册涉诈账号。',
+             '现在需要你下载会议软件并开启屏幕共享，我们远程帮你核查。'],
+      opts:[{t:'下载会议软件，配合远程核查', ok:0, why:'屏幕共享等于把银行卡、验证码、短信全部直播给对方，是最危险的一步。'},
+            {t:'挂断，直接去派出所问', ok:1, why:'任何要求"屏幕共享"的核查都是诈骗。'}],
+      explain:'"屏幕共享"是近两年增长最快的手法，一开就等于把手机交给对方。' }
+  ];
+
+  /* ---------- 状态 ---------- */
+  var U = load();
+  var V = { view:'home', draft:null, play:null, audit:null };
+  var playTimers = [];
+  var root = null, navEl = null, bodyEl = null, layerEl = null;
+
+  function load(){
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){ d = null; }
+    if (!d || typeof d !== 'object') d = {};
+    d.myWorks  = Array.isArray(d.myWorks) ? d.myWorks : [];
+    d.imported = Array.isArray(d.imported) ? d.imported : [];
+    d.stat     = d.stat || {};
+    d.played   = d.played || {};
+    d.points   = d.points || 0;
+    d.log      = Array.isArray(d.log) ? d.log : [];
+    return d;
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(U)); } catch(e){} }
+  function stat(id){
+    if (!U.stat[id]) U.stat[id] = { plays:0, likes:0, reports:0, gone:0 };
+    var s = U.stat[id];
+    if (s.plays == null) s.plays = 0;
+    if (s.likes == null) s.likes = 0;
+    if (s.reports == null) s.reports = 0;
+    return s;
+  }
+  function allWorks(){ return SAMPLES.concat(U.imported, U.myWorks); }
+  function findWork(id){
+    var a = allWorks();
+    for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i];
+    return null;
+  }
+  function mineTotal(k){
+    var n = 0;
+    U.myWorks.forEach(function(w){ n += (stat(w.id)[k] || 0); });
+    return n;
+  }
+
+  /* ---------- 激励 ---------- */
+  function levelName(p){
+    var n = LV[0][1];
+    for (var i = 0; i < LV.length; i++) if (p >= LV[i][0]) n = LV[i][1];
+    return n;
+  }
+  function levelBase(p){
+    var b = 0;
+    for (var i = 0; i < LV.length; i++) if (p >= LV[i][0]) b = LV[i][0];
+    return b;
+  }
+  function nextLevel(p){
+    for (var i = 0; i < LV.length; i++) if (p < LV[i][0]) return LV[i];
+    return null;
+  }
+  function addPoint(n, why){
+    U.points += n;
+    U.log.unshift({ t: Date.now(), n: n, r: why });
+    if (U.log.length > 24) U.log.length = 24;
+    save();
+  }
+
+  /* ---------- 审核 ---------- */
+  var RULES = [
+    { k:'隐私信息', label:'手机号', re:/1[3-9]\d{9}/g },
+    { k:'隐私信息', label:'身份证号', re:/(^|\D)\d{17}[\dXx](\D|$)/g },
+    { k:'隐私信息', label:'银行卡号', re:/(^|\D)\d{16,19}(\D|$)/g },
+    { k:'涉黄低俗', words:['色情','裸聊','约炮','一夜情','成人视频'] },
+    { k:'赌博博彩', words:['赌博','博彩','六合彩','时时彩','网络赌场','下注'] },
+    { k:'人身攻击', words:['傻逼','脑残','去死','贱人','废物'] },
+    { k:'诈骗操作示范', words:['安全账户','屏幕共享','共享屏幕','验证码发我','把验证码发','远程控制','转账到这张卡'] }
+  ];
+  /* 只审"会呈现给玩家的话术文本"，不审作者的解释段落，避免教学用语被误伤 */
+  function audit(items){
+    var hits = [];
+    items.forEach(function(it){
+      if (!it || !it.text) return;
+      var text = String(it.text);
+      RULES.forEach(function(r){
+        if (r.words){
+          r.words.forEach(function(w){
+            if (text.toLowerCase().indexOf(w.toLowerCase()) >= 0) hits.push({ k:r.k, label:w, field:it.field });
+          });
+        }
+        if (r.re){
+          var m = text.match(r.re);
+          if (m) m.slice(0, 3).forEach(function(x){
+            hits.push({ k:r.k, label:(x + '').replace(/[^\dXx]/g, ''), field:it.field });
+          });
+        }
+      });
+    });
+    return hits;
+  }
+
+  /* ---------- 分享码 ---------- */
+  function enc(w){
+    var o = { v:1, tpl:w.tpl, title:w.title, lines:w.lines, explain:w.explain || '', author:w.author || '同学',
+      opts:(w.opts || []).map(function(x){ return { t:x.t, ok:x.ok ? 1 : 0, why:x.why || '' }; }) };
+    var json = JSON.stringify(o);
+    return 'JZR1.' + btoa(unescape(encodeURIComponent(json)));
+  }
+  function dec(code){
+    code = String(code || '').trim();
+    var i = code.indexOf('JZR1.');
+    if (i < 0) throw new Error('分享码要以 JZR1. 开头');
+    var b = code.slice(i + 5).replace(/[\s\r\n]+/g, '');
+    var o = JSON.parse(decodeURIComponent(escape(atob(b))));
+    if (!o || !o.title || !Array.isArray(o.lines) || !Array.isArray(o.opts)) throw new Error('分享码内容不完整');
+    if (o.opts.length < 2) throw new Error('选项不足 2 个');
+    var okCnt = o.opts.filter(function(x){ return x.ok; }).length;
+    if (okCnt !== 1) throw new Error('正确选项必须恰好 1 个');
+    return { id:'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,5),
+      tpl:o.tpl || '其他', title:o.title, lines:o.lines, explain:o.explain || '',
+      author:'导入 · ' + (o.author || '同学'),
+      opts:o.opts.map(function(x){ return { t:x.t, ok:x.ok ? 1 : 0, why:x.why || '' }; }),
+      created:Date.now(), importedAt:Date.now() };
+  }
+
+  /* ---------- 视图 ---------- */
+  var TITLES = { home:'创意工坊', create:'骗局创作工坊', mine:'我的作品库', hall:'作品墙', rules:'创作规则' };
+
+  function vHome(){
+    var p = U.points, lv = levelName(p), nx = nextLevel(p), base = levelBase(p);
+    var pct = nx ? Math.max(5, Math.min(100, Math.round((p - base) / (nx[0] - base) * 100))) : 100;
+    return '' +
+      '<div class="ugc-me">' +
+        '<div class="lv">创作者等级</div>' +
+        '<div class="nm">' + esc(lv) + '</div>' +
+        '<div class="ugc-pts"><b>' + p + '</b><span>创作积分' + (nx ? ' · 距「' + nx[1] + '」还差 ' + (nx[0] - p) + ' 分' : ' · 已满级') + '</span></div>' +
+        '<div class="ugc-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="nx">我的作品 ' + U.myWorks.length + ' 个 · 被试玩 ' + mineTotal('plays') + ' 次 · 获赞 ' + mineTotal('likes') + ' 个</div>' +
+      '</div>' +
+      '<div class="ugc-grid2">' +
+        tool('create', '#0aa14e', '写', '创作工坊', '选模板，写你自己的局') +
+        tool('mine', '#007aff', '库', '我的作品库', '管理作品 · 分享码') +
+        tool('hall', '#ff9500', '馆', '作品墙', '试玩同学写的关') +
+        tool('rules', '#8e8e93', '规', '创作规则', '审核标准 · 积分') +
+      '</div>' +
+      '<div class="ugc-note">创意工坊全部内容只保存在本机浏览器（localStorage），不上传服务器。<br>分享码是一段文本，复制给同学粘贴导入，就能互相传作品。</div>';
+  }
+  function tool(act, color, ic, t, s){
+    return '<button class="ugc-tool" data-ugc="go" data-id="' + act + '">' +
+      '<div class="ti" style="background:' + color + '1a;color:' + color + '">' + ic + '</div>' +
+      '<div class="tt">' + t + '</div><div class="ts">' + s + '</div></button>';
+  }
+
+  function vCreate(){
+    if (!V.draft){
+      var h = '<div class="ugc-sec">第 1 步 · 选一个骗局模板</div>';
+      TPL.forEach(function(t, i){
+        h += '<button class="ugc-tpl" data-ugc="tpl" data-i="' + i + '">' +
+          '<div class="ic" style="background:' + t.color + '">' + t.ic + '</div>' +
+          '<div class="tx"><div class="tn">' + esc(t.name) + '</div><div class="td">' + esc(t.desc) + '</div></div>' +
+          '<div class="rr">›</div></button>';
+      });
+      h += '<div class="ugc-note">选定后聊天话术会预填好，你可以逐句改写；也可以直接发布。</div>';
+      return h;
+    }
+    var d = V.draft;
+    var h2 = '<div class="ugc-sec">第 2 步 · 写你的局（模板：' + esc(d.tpl) + '）</div>';
+    if (V.audit && V.audit.length){
+      h2 += '<div class="ugc-audit"><div class="at">发布被拦下：命中 ' + V.audit.length + ' 处违规</div><div class="ab">' +
+        V.audit.map(function(x){ return '<i>' + esc(x.k) + '：' + esc(x.label) + '</i>'; }).join(' ') +
+        '<br>隐私信息请删掉，真实收款/转账/共享屏幕等可操作话术请改成描述，不要写成能直接照抄的步骤。改完再发布一次。</div></div>';
+    }
+    h2 += '<div class="ugc-card">' +
+      '<div class="ugc-lab">关卡标题</div>' +
+      '<input class="ugc-input" data-f="title" maxlength="30" value="' + esc(d.title) + '" placeholder="例如：宿舍群里的兼职广告">' +
+      '<div class="ugc-lab">对方话术（像微信消息一样逐条弹出）</div>';
+    d.lines.forEach(function(t, i){
+      h2 += '<div class="ugc-line"><textarea class="ugc-ta" data-f="line:' + i + '" maxlength="120" placeholder="第 ' + (i + 1) + ' 句">' + esc(t) + '</textarea>' +
+        '<button class="ugc-del" data-ugc="delLine" data-i="' + i + '">×</button></div>';
+    });
+    if (d.lines.length < 4) h2 += '<button class="ugc-mini" style="width:100%" data-ugc="addLine">+ 再加一句</button>';
+    h2 += '<div class="ugc-lab">玩家的应对选项（2~4 个，选中一个作为正确应对）</div>';
+    d.opts.forEach(function(o, i){
+      h2 += '<div class="ugc-opt">' +
+        '<div class="oh"><span>选项 ' + (i + 1) + '</span>' +
+          '<button class="ugc-radio ' + (o.ok ? 'on' : 'off') + '" data-ugc="right" data-i="' + i + '">' + (o.ok ? '✓ 正确应对' : '设为正确') + '</button>' +
+          '<button class="ugc-del" style="height:22px" data-ugc="delOpt" data-i="' + i + '">×</button></div>' +
+        '<textarea class="ugc-ta" style="min-height:46px" data-f="opt:' + i + '" maxlength="100" placeholder="玩家会看到的按钮文字">' + esc(o.t) + '</textarea>' +
+        '<div class="ugc-lab" style="margin:8px 0 5px">为什么对 / 错</div>' +
+        '<textarea class="ugc-ta" style="min-height:46px" data-f="why:' + i + '" maxlength="160" placeholder="选完之后的解析">' + esc(o.why || '') + '</textarea>' +
+      '</div>';
+    });
+    if (d.opts.length < 4) h2 += '<button class="ugc-mini" style="width:100%" data-ugc="addOpt">+ 再加一个选项</button>';
+    h2 += '<div class="ugc-lab">通关解析（作者想告诉玩家的一句话）</div>' +
+      '<textarea class="ugc-ta" data-f="explain" maxlength="200" placeholder="这一关真正要记住的是什么">' + esc(d.explain || '') + '</textarea>' +
+    '</div>' +
+    '<div class="ugc-btnrow"><button class="ugc-btn ghost" data-ugc="dropDraft">放弃</button>' +
+      '<button class="ugc-btn" data-ugc="publish">发布到创意工坊</button></div>' +
+    '<div class="ugc-note">发布前会自动过一遍审核：手机号/身份证/银行卡、涉黄涉赌、人身攻击、可直接照抄的转账步骤都会被拦下。</div>';
+    return h2;
+  }
+
+  function vMine(){
+    var h = '<div class="ugc-btnrow" style="margin:0 0 10px"><button class="ugc-btn ghost" data-ugc="importOpen">导入分享码</button>' +
+      '<button class="ugc-btn" data-ugc="go" data-id="create">写一个新局</button></div>';
+    if (!U.myWorks.length){
+      h += '<div class="ugc-empty">还没有作品。<br>去创作工坊选一个模板，三分钟就能写出第一关。</div>';
+      return h;
+    }
+    h += '<div class="ugc-sec">我的作品（' + U.myWorks.length + '）</div>';
+    U.myWorks.forEach(function(w){ h += workCard(w, true); });
+    return h;
+  }
+
+  function vHall(){
+    var h = '<div class="ugc-sec">官方示范（已审核）</div>';
+    SAMPLES.forEach(function(w){ h += workCard(w, false); });
+    h += '<div class="ugc-sec">同学的作品（' + U.imported.length + ' 件导入 · ' + U.myWorks.length + ' 件原创）</div>';
+    var others = U.imported.concat(U.myWorks);
+    if (!others.length) h += '<div class="ugc-empty">作品墙上还没有人投稿。<br>用分享码把同学的作品导进来，或者自己写一关。</div>';
+    others.forEach(function(w){ h += workCard(w, w.author === '我'); });
+    return h;
+  }
+
+  function workCard(w, mine){
+    var s = stat(w.id), gone = s.gone || s.reports >= 3;
+    var h = '<div class="ugc-wcard' + (gone ? ' ugc-off' : '') + '">' +
+      '<div class="ugc-wt"><b>' + esc(w.title) + '</b><span class="ugc-tag">' + esc(w.tpl) + '</span></div>' +
+      '<div class="ugc-ws">' + esc(w.author || '我') + ' · 试玩 ' + s.plays + ' 次 · 赞 ' + s.likes + ' · 举报 ' + s.reports + '/3' +
+        (gone ? ' · <b style="color:#ff3b30">已下架</b>' : '') + '</div>' +
+      '<div class="ugc-wb">' +
+        (gone ? '<button class="ugc-mini" disabled>已下架</button>'
+              : '<button class="ugc-mini g" data-ugc="play" data-id="' + w.id + '">试玩</button>') +
+        '<button class="ugc-mini" data-ugc="like" data-id="' + w.id + '"' + (mine ? ' disabled' : '') + '>点赞 ' + s.likes + '</button>' +
+        '<button class="ugc-mini" data-ugc="share" data-id="' + w.id + '">分享码</button>' +
+        (mine ? '' : '<button class="ugc-mini r" data-ugc="report" data-id="' + w.id + '"' + (gone ? ' disabled' : '') + '>举报</button>') +
+        (mine ? '<button class="ugc-mini r" data-ugc="del" data-id="' + w.id + '">删除</button>' : '') +
+      '</div></div>';
+    return h;
+  }
+
+  function vRules(){
+    return '<div class="ugc-card">' +
+      '<div class="ugc-lab" style="margin-top:0">发布审核（自动，四道）</div>' +
+      '<div class="ugc-note" style="padding:0">① 隐私信息：手机号、身份证号、银行卡号直接拦；<br>' +
+      '② 违规内容：涉黄、赌博博彩、人身攻击；<br>' +
+      '③ 危险示范：安全账户、屏幕共享、索要验证码、远程控制等可直接照抄的操作步骤；<br>' +
+      '④ 结构校验：至少 2 句话术、2~4 个选项、恰好 1 个正确项。</div></div>' +
+      '<div class="ugc-card">' +
+      '<div class="ugc-lab" style="margin-top:0">事后治理</div>' +
+      '<div class="ugc-note" style="padding:0">作品墙上每条作品都有「举报」。累计 3 次举报，该作品在本机自动下架，不再能试玩；已下架作品仍保留在原作者的作品库里。</div></div>' +
+      '<div class="ugc-card">' +
+      '<div class="ugc-lab" style="margin-top:0">积分规则</div>' +
+      '<div class="ugc-note" style="padding:0">发布作品 +30<br>试玩任意作品 +8（每个作品首次）<br>试玩答对 +12<br><br>' +
+      '等级：见习观察员 0 · 线索收集员 50 · 反诈宣传员 150 · 反诈讲师 300 · 首席反诈官 600<br>' +
+      '自己的作品不能给自己点赞，避免刷分。</div></div>';
+  }
+
+  function navHTML(){
+    var home = V.view === 'home';
+    return '<div class="ugc-nav">' +
+      (home ? '<button style="visibility:hidden">返回</button>' : '<button data-ugc="back">返回</button>') +
+      '<b>' + esc(TITLES[V.view] || '创意工坊') + '</b>' +
+      '<button class="r" data-ugc="close">关闭</button></div>';
+  }
+
+  function render(){
+    if (!root) return;
+    navEl.innerHTML = navHTML();
+    var fn = V.view === 'create' ? vCreate : V.view === 'mine' ? vMine : V.view === 'hall' ? vHall : V.view === 'rules' ? vRules : vHome;
+    bodyEl.innerHTML = fn();
+    bodyEl.scrollTop = 0;
+  }
+
+  /* ---------- 提示 / 弹层 ---------- */
+  function toast(msg){
+    var old = q1('#ugcToast');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'ugcToast'; d.className = 'ugc-toast'; d.textContent = msg;
+    root.appendChild(d);
+    setTimeout(function(){ if (d.parentNode) d.remove(); }, 2200);
+  }
+  function modal(html){
+    closeModal();
+    var m = document.createElement('div');
+    m.className = 'ugc-mask';
+    m.innerHTML = '<div class="ugc-modal">' + html + '</div>';
+    root.appendChild(m);
+    return m;
+  }
+  function closeModal(){
+    var m = q1('#ugcRoot .ugc-mask');
+    if (m) m.remove();
+  }
+
+  /* ---------- 试玩 ---------- */
+  function openPlay(id){
+    V.play = { id:id };
+    renderPlay();
+  }
+  function clearPlayTimers(){
+    playTimers.forEach(function(t){ clearTimeout(t); });
+    playTimers = [];
+  }
+  function renderPlay(){
+    var w = findWork(V.play.id);
+    if (!w){ V.view = 'hall'; render(); return; }
+    layerEl.innerHTML =
+      '<div class="ugc-play">' +
+        '<div class="ugc-pnav"><button data-ugc="playBack">返回</button><b>' + esc(w.title) + '</b><span style="width:62px"></span></div>' +
+        '<div class="ugc-chat" id="ugcChat"><div class="ugc-sys">自制关卡 · ' + esc(w.author || '我') + '</div></div>' +
+        '<div class="ugc-asks" id="ugcAsks"><div class="ah">对方正在输入…</div></div>' +
+      '</div>';
+    var chat = q1('#ugcChat', layerEl);
+    var i = 0;
+    clearPlayTimers();
+    function next(){
+      if (i >= w.lines.length){ askPhase(w); return; }
+      var d = document.createElement('div');
+      d.className = 'ugc-bub o';
+      d.textContent = w.lines[i];
+      chat.appendChild(d);
+      chat.scrollTop = chat.scrollHeight;
+      i++;
+      playTimers.push(setTimeout(next, 620));
+    }
+    playTimers.push(setTimeout(next, 340));
+  }
+  function askPhase(w){
+    var box = q1('#ugcAsks', layerEl);
+    if (!box) return;
+    var h = '<div class="ah">换成你，会怎么做？</div>';
+    w.opts.forEach(function(o, k){
+      h += '<button class="ugc-ch" data-ugc="choose" data-i="' + k + '">' + esc(o.t) + '</button>';
+    });
+    box.innerHTML = h;
+  }
+  function choose(i){
+    var w = findWork(V.play.id);
+    if (!w || !w.opts[i]) return;
+    var s = stat(w.id);
+    s.plays++;
+    var gain = 0, first = !U.played[w.id];
+    if (first){ gain += 8; U.played[w.id] = { t: Date.now() }; }
+    var ok = !!w.opts[i].ok;
+    if (ok) gain += 12;
+    if (gain) addPoint(gain, ok ? '试玩答对' : '试玩作品');
+    save();
+    var box = q1('#ugcAsks', layerEl);
+    box.innerHTML = '<div class="ugc-res">' +
+      '<div class="rh ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ 这一步，你识破了' : '✗ 这一步，被带走了') + '</div>' +
+      '<div class="rb"><b>你的选择：</b>' + br(w.opts[i].t) + '<br><br><b>解析：</b>' + br(w.opts[i].why || '') + '</div>' +
+      (w.explain ? '<div class="rb" style="color:#8e8e93"><b>作者补充：</b>' + br(w.explain) + '</div>' : '') +
+      (gain ? '<div class="rp">+' + gain + ' 创作积分</div>' : '') +
+      '<div class="ugc-btnrow"><button class="ugc-btn ghost" data-ugc="playBack">回到作品墙</button>' +
+      '<button class="ugc-btn" data-ugc="again" data-id="' + w.id + '">再试一次</button></div></div>';
+  }
+
+  /* ---------- 创作流程 ---------- */
+  function startDraft(tplIdx){
+    var t = TPL[tplIdx];
+    V.draft = {
+      tpl:t.id,
+      title:'',
+      lines:t.lines.slice(),
+      opts:t.opts.map(function(o){ return { t:o.t, ok:o.ok, why:o.why }; }),
+      explain:t.explain
+    };
+    V.audit = null;
+    render();
+  }
+  function collect(){
+    if (!V.draft || !bodyEl) return;
+    bodyEl.querySelectorAll('[data-f]').forEach(function(el){
+      var f = el.getAttribute('data-f'), p = f.split(':');
+      if (p[0] === 'title') V.draft.title = el.value;
+      else if (p[0] === 'line') V.draft.lines[+p[1]] = el.value;
+      else if (p[0] === 'opt') V.draft.opts[+p[1]].t = el.value;
+      else if (p[0] === 'why') V.draft.opts[+p[1]].why = el.value;
+      else if (p[0] === 'explain') V.draft.explain = el.value;
+    });
+  }
+  function publish(){
+    collect();
+    var d = V.draft;
+    if (!d.title.trim()){ toast('先给这个局起个标题'); return; }
+    var lines = d.lines.map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 0; });
+    if (lines.length < 2){ toast('对方话术至少写两句'); return; }
+    var opts = d.opts.filter(function(o){ return o.t.trim().length > 0; });
+    if (opts.length < 2){ toast('至少要有两个应对选项'); return; }
+    var okCnt = opts.filter(function(o){ return o.ok; }).length;
+    if (okCnt !== 1){ toast('正确应对必须恰好 1 个'); return; }
+
+    var items = [{ field:'标题', text:d.title }];
+    lines.forEach(function(s, i){ items.push({ field:'话术' + (i + 1), text:s }); });
+    opts.forEach(function(o, i){ items.push({ field:'选项' + (i + 1), text:o.t }); });
+    var hits = audit(items);
+    if (hits.length){ V.audit = hits; render(); toast('审核未通过，已拦下'); return; }
+
+    var w = {
+      id:'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      tpl:d.tpl, title:d.title.trim(), lines:lines,
+      opts:opts.map(function(o){ return { t:o.t.trim(), ok:o.ok ? 1 : 0, why:o.why || '' }; }),
+      explain:(d.explain || '').trim(), author:'我', created:Date.now()
+    };
+    U.myWorks.unshift(w);
+    addPoint(30, '发布《' + w.title + '》');
+    save();
+    V.draft = null; V.audit = null; V.view = 'mine';
+    render();
+    toast('已发布到作品墙 · 创作积分 +30');
+  }
+
+  /* ---------- 动作 ---------- */
+  function onAct(a, el){
+    var id = el.getAttribute('data-id'), i = el.getAttribute('data-i');
+
+    if (a === 'close'){ closeUGC(); return; }
+    if (a === 'go'){ V.view = id; V.audit = null; render(); return; }
+    if (a === 'back'){
+      if (V.view === 'create' && V.draft){ V.draft = null; V.audit = null; render(); return; }
+      V.view = 'home'; V.audit = null; render(); return;
+    }
+    if (a === 'tpl'){ startDraft(+i); return; }
+    if (a === 'addLine'){ collect(); if (V.draft.lines.length < 4) V.draft.lines.push(''); render(); return; }
+    if (a === 'delLine'){ collect(); if (V.draft.lines.length > 2) V.draft.lines.splice(+i, 1); render(); return; }
+    if (a === 'addOpt'){ collect(); if (V.draft.opts.length < 4) V.draft.opts.push({ t:'', ok:0, why:'' }); render(); return; }
+    if (a === 'delOpt'){
+      collect();
+      if (V.draft.opts.length > 2){
+        var wasOk = V.draft.opts[+i].ok;
+        V.draft.opts.splice(+i, 1);
+        if (wasOk && !V.draft.opts.some(function(o){ return o.ok; })) V.draft.opts[0].ok = 1;
+      }
+      render(); return;
+    }
+    if (a === 'right'){
+      collect();
+      V.draft.opts.forEach(function(o, k){ o.ok = (k === +i) ? 1 : 0; });
+      var btns = bodyEl.querySelectorAll('.ugc-radio');
+      btns.forEach(function(b, k){
+        b.className = 'ugc-radio ' + (k === +i ? 'on' : 'off');
+        b.textContent = k === +i ? '✓ 正确应对' : '设为正确';
+      });
+      return;
+    }
+    if (a === 'publish'){ publish(); return; }
+    if (a === 'dropDraft'){ V.draft = null; V.audit = null; V.view = 'home'; render(); return; }
+
+    if (a === 'share'){
+      var w = findWork(id);
+      if (!w) return;
+      var code = enc(w);
+      modal('<h3>分享码</h3><p>把这段文本发给同学，他在「我的作品库 → 导入分享码」里粘贴，就能玩到这一关。</p>' +
+        '<div class="ugc-code">' + esc(code) + '</div>' +
+        '<div class="ugc-btnrow"><button class="ugc-btn ghost" data-ugc="closeModal">关闭</button>' +
+        '<button class="ugc-btn" data-ugc="copyCode" data-id="' + esc(code) + '">复制</button></div>');
+      return;
+    }
+    if (a === 'copyCode'){
+      var txt = el.getAttribute('data-id') || '';
+      copyText(txt);
+      toast('分享码已复制');
+      return;
+    }
+    if (a === 'importOpen'){
+      modal('<h3>导入分享码</h3><p>粘贴同学发来的 JZR1 开头的文本，导入后会过一次审核。</p>' +
+        '<textarea class="ugc-ta" id="ugcImportTa" style="min-height:96px" placeholder="JZR1.xxxxx"></textarea>' +
+        '<div class="ugc-btnrow"><button class="ugc-btn ghost" data-ugc="closeModal">取消</button>' +
+        '<button class="ugc-btn" data-ugc="doImport">导入</button></div>');
+      return;
+    }
+    if (a === 'doImport'){
+      var ta = q1('#ugcImportTa');
+      var raw = ta ? ta.value : '';
+      var w2;
+      try { w2 = dec(raw); }
+      catch(err){ toast('导入失败：' + err.message); return; }
+      var hits = audit([{ field:'标题', text:w2.title }].concat(
+        w2.lines.map(function(s, k){ return { field:'话术' + (k + 1), text:s }; }),
+        w2.opts.map(function(o, k){ return { field:'选项' + (k + 1), text:o.t }; })));
+      if (hits.length){
+        closeModal();
+        toast('导入被拦下：含 ' + hits[0].k + '（' + hits[0].label + '）');
+        return;
+      }
+      U.imported.unshift(w2);
+      save(); closeModal(); V.view = 'hall'; render();
+      toast('已导入《' + w2.title + '》');
+      return;
+    }
+    if (a === 'like'){
+      var wl = findWork(id);
+      if (!wl) return;
+      if (wl.author === '我'){ toast('不能给自己的作品点赞'); return; }
+      var sl = stat(id);
+      sl.likes++;
+      save(); render();
+      toast('已点赞 · 作者获赞 ' + sl.likes);
+      return;
+    }
+    if (a === 'report'){
+      modal('<h3>举报这个作品</h3><p>如果它含隐私信息、违法内容或可直接照抄的诈骗步骤，请举报。累计 3 次将在本机下架。</p>' +
+        '<div class="ugc-btnrow"><button class="ugc-btn ghost" data-ugc="closeModal">取消</button>' +
+        '<button class="ugc-btn danger" data-ugc="doReport" data-id="' + id + '">确认举报</button></div>');
+      return;
+    }
+    if (a === 'doReport'){
+      var sr = stat(id);
+      sr.reports++;
+      if (sr.reports >= 3) sr.gone = 1;
+      save(); closeModal(); render();
+      toast(sr.gone ? '举报已达 3 次，作品已在本机下架' : '已举报（' + sr.reports + '/3），满 3 次自动下架');
+      return;
+    }
+    if (a === 'del'){
+      modal('<h3>删除作品</h3><p>删除后作品墙和作品库里都不再显示，已发出的分享码仍然可以被别人导入。</p>' +
+        '<div class="ugc-btnrow"><button class="ugc-btn ghost" data-ugc="closeModal">取消</button>' +
+        '<button class="ugc-btn danger" data-ugc="doDel" data-id="' + id + '">确认删除</button></div>');
+      return;
+    }
+    if (a === 'doDel'){
+      U.myWorks = U.myWorks.filter(function(w){ return w.id !== id; });
+      save(); closeModal(); render();
+      toast('已删除');
+      return;
+    }
+    if (a === 'closeModal'){ closeModal(); return; }
+    if (a === 'play'){ openPlay(id); return; }
+    if (a === 'playBack'){ clearPlayTimers(); layerEl.innerHTML = ''; V.view = V.view === 'mine' ? 'mine' : 'hall'; render(); return; }
+    if (a === 'again'){ openPlay(id); return; }
+    if (a === 'choose'){ choose(+i); return; }
+  }
+
+  function copyText(txt){
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt);
+        return;
+      }
+    } catch(e){}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch(e){}
+  }
+
+  /* ---------- 打开 / 关闭 ---------- */
+  function build(){
+    if (root) return true;
+    root = document.createElement('div');
+    root.id = 'ugcRoot';
+    root.innerHTML = '<div id="ugcNav"></div><div id="ugcBody" class="ugc-body"></div><div id="ugcLayer" style="position:absolute;inset:0;pointer-events:none"></div>';
+    document.body.appendChild(root);
+    navEl = q1('#ugcNav', root);
+    bodyEl = q1('#ugcBody', root);
+    layerEl = q1('#ugcLayer', root);
+    layerEl.style.pointerEvents = 'none';
+
+    root.addEventListener('click', function(e){
+      var tgt = e.target;
+      if (tgt && tgt.classList && tgt.classList.contains('ugc-mask')){ closeModal(); return; }
+      var t = tgt && tgt.closest ? tgt.closest('[data-ugc]') : null;
+      if (!t || !root.contains(t)) return;
+      if (t.disabled) return;
+      onAct(t.getAttribute('data-ugc'), t);
+    }, false);
+
+    root.addEventListener('input', function(e){
+      var el = e.target;
+      var f = el && el.getAttribute ? el.getAttribute('data-f') : null;
+      if (!f || !V.draft) return;
+      var p = f.split(':');
+      if (p[0] === 'title') V.draft.title = el.value;
+      else if (p[0] === 'line') V.draft.lines[+p[1]] = el.value;
+      else if (p[0] === 'opt') V.draft.opts[+p[1]].t = el.value;
+      else if (p[0] === 'why') V.draft.opts[+p[1]].why = el.value;
+      else if (p[0] === 'explain') V.draft.explain = el.value;
+    }, false);
+    return true;
+  }
+
+  function openUGC(view){
+    build();
+    if (view) V.view = view;
+    root.classList.add('on');
+    render();
+  }
+  function closeUGC(){
+    clearPlayTimers();
+    closeModal();
+    if (layerEl) layerEl.innerHTML = '';
+    V.view = 'home'; V.draft = null; V.audit = null;
+    if (root) root.classList.remove('on');
+  }
+
+  /* ---------- 入口注入：首页 + 结算页 ---------- */
+  var cardHome = ''; /* 桌面已改为 App 图标入口，保留变量占位 */
+
+  function injectHome(){
+    /* 桌面 App 图标角标：显示原创关卡数量 */
+    var b = document.getElementById('ugcHomeBadge');
+    if (!b) return;
+    var n = U.myWorks.length;
+    if (n > 0){ b.textContent = n > 99 ? '99+' : String(n); b.style.display = 'flex'; }
+    else { b.textContent = '0'; b.style.display = 'none'; }
+  }
+
+  function injectResult(){
+    var sc = document.querySelector('#stage .resultwrap .scrollbody');
+    if (!sc || sc.querySelector('#ugcResEntry')) return;
+    var row = null;
+    var rows = sc.querySelectorAll('.btnrow');
+    for (var i = 0; i < rows.length; i++){ if (rows[i].querySelector('[data-act="replay"]')){ row = rows[i]; break; } }
+    if (!row) row = rows[0];
+    if (!row) return;
+    var html = '<div id="ugcResEntry">' +
+      '<div class="ure-h">UGC 共创 · 你的贡献</div>' +
+      '<div class="ure-b">' +
+        '<div class="ure-c"><div class="ure-v">' + U.myWorks.length + '</div><div class="ure-k">原创关卡</div></div>' +
+        '<div class="ure-c"><div class="ure-v">' + mineTotal('plays') + '</div><div class="ure-k">被试玩</div></div>' +
+        '<div class="ure-c"><div class="ure-v">' + mineTotal('likes') + '</div><div class="ure-k">获赞</div></div>' +
+        '<div class="ure-c"><div class="ure-v">' + U.points + '</div><div class="ure-k">创作积分</div></div>' +
+      '</div>' +
+      '<button class="ure-go" data-ugc="open-law">' + esc(levelName(U.points)) + ' · 去创意工坊出一关 ›</button>' +
+    '</div>';
+    var wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    row.parentNode.insertBefore(wrap.firstChild, row);
+  }
+
+  function hook(){
+    injectHome();
+    injectResult();
+  }
+
+  function boot(){
+    build();
+    var st = document.getElementById('stage');
+    if (st && window.MutationObserver){
+      try {
+        new MutationObserver(function(){ setTimeout(hook, 20); }).observe(st, { childList:true, subtree:true });
+      } catch(e){}
+    }
+    setInterval(hook, 700);
+    hook();
+
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var open = t.closest('[data-ugc="open"], [data-ugc="open-law"]');
+      if (open && !root.contains(open)){ openUGC('home'); }
+    }, true);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  try {
+    window.__UGC = { open:openUGC, close:closeUGC, state:U, reload:function(){ U = load(); render(); },
+      audit:audit, enc:enc, dec:dec, pts:function(){ return U.points; } };
+  } catch(e){}
+})();
 </script>
 </body>
 </html>
