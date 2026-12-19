@@ -346,7 +346,7 @@ body{
 .packet .pk-amt{position:relative;font-size:23px;font-weight:800;margin-top:26px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;}
 .packet .pk-tx{position:relative;font-size:10.5px;opacity:.86;letter-spacing:.5px;}
 .packet .pk-hint{position:relative;font-size:9.5px;opacity:.7;margin-top:3px;}
-.packet.dragging{animation:none;transform:translateX(-50%);box-shadow:0 26px 50px rgba(0,0,0,.5);cursor:grabbing;filter:brightness(1.06);}
+.packet.dragging{animation:none;box-shadow:0 26px 50px rgba(0,0,0,.5);cursor:grabbing;filter:brightness(1.06);}
 .pk-press{filter:brightness(.92) saturate(1.04);}
 .packet.gone{animation:packetOut .45s ease forwards;}
 @keyframes packetOut{to{opacity:0;transform:translate(-50%,-40px) scale(.2) rotate(18deg)}}
@@ -1614,7 +1614,7 @@ function burstAt(el, opt){
 var G = {
   el: null, sx: 0, sy: 0, st: 0, moved: false, consumed: false,
   holdTimer: null, lastTapT: 0, lastTapEl: null,
-  drag: null, dragRect: null, dropZone: null
+  drag: null, dragRect: null, dropZone: null, pk: null
 };
 var DRAG_THRESHOLD = 11;
 
@@ -1635,6 +1635,97 @@ function fireAction(name, el, e){
 function clearHold(){
   if (G.holdTimer){ clearTimeout(G.holdTimer); G.holdTimer = null; }
 }
+
+/* ===== 红包拖动：几何中心实时跟随触点 ===== */
+function pkZoneList(){
+  var list = document.querySelectorAll(".dz"), out = [];
+  for (var i = 0; i < list.length; i++){
+    var r = list[i].getBoundingClientRect();
+    out.push({ el: list[i], rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } });
+  }
+  return out;
+}
+function pkDropAt(x, y, list){
+  var zs = list || ((G.pk && G.pk.zones) ? G.pk.zones : []);
+  for (var i = 0; i < zs.length; i++){
+    var r = zs[i].rect;
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return zs[i].el;
+  }
+  return null;
+}
+function pkDragFollow(p){
+  var el = G.drag, k = G.pk;
+  if (!el || !k || !p) return;
+  var hw = k.halfW, hh = k.halfH;
+  var cx = p.clientX - k.ap.left;
+  var cy = p.clientY - k.ap.top;
+  if (cx < hw) cx = hw;
+  if (cx > k.ap.w - hw) cx = k.ap.w - hw;
+  if (cy < hh) cy = hh;
+  if (cy > k.ap.h - hh) cy = k.ap.h - hh;
+  el.style.left = cx + "px";
+  el.style.top = cy + "px";
+  k.cx = cx + k.ap.left;
+  k.cy = cy + k.ap.top;
+  var zone = pkDropAt(k.cx, k.cy);
+  if (zone !== G.dropZone){
+    if (G.dropZone) G.dropZone.classList.remove("hot");
+    G.dropZone = zone;
+    if (zone){ zone.classList.add("hot"); buzz(6); }
+  }
+}
+function pkDragStart(el, p){
+  var a = appEl.getBoundingClientRect();
+  var r0 = el.getBoundingClientRect();
+  var cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  el.classList.add("dragging");
+  el.style.transition = "none";
+  el.style.animation = "none";
+  el.style.position = "fixed";
+  el.style.transformOrigin = "center center";
+  el.style.transform = "translate(-50%,-50%) rotate(3deg) scale(1.05)";
+  el.style.pointerEvents = "none";
+  el.style.touchAction = "none";
+  el.style.left = (cx - a.left) + "px";
+  el.style.top = (cy - a.top) + "px";
+  var r1 = el.getBoundingClientRect();
+  G.pk = {
+    ap: { left: a.left, top: a.top, w: a.width, h: a.height },
+    halfW: r1.width / 2, halfH: r1.height / 2,
+    homeX: cx - a.left, homeY: cy - a.top,
+    zones: pkZoneList(), cx: cx, cy: cy
+  };
+  G.drag = el;
+  Array.prototype.forEach.call(document.querySelectorAll(".dz"), function(z){ z.classList.add("on"); });
+  pkDragFollow(p);
+  sfx("whoosh");
+  buzz(8);
+}
+function pkDragFinish(commit){
+  var el = G.drag, k = G.pk;
+  G.dropZone = null; G.drag = null; G.pk = null;
+  if (!el || !k) return null;
+  el.classList.remove("dragging");
+  el.style.pointerEvents = "";
+  Array.prototype.forEach.call(document.querySelectorAll(".dz"), function(z){ z.classList.remove("on", "hot"); });
+  var dropName = null;
+  if (commit){
+    var zone = pkDropAt(k.cx, k.cy, k.zones);
+    dropName = zone ? zone.getAttribute("data-drop") : null;
+  }
+  if (dropName) return { el: el, drop: dropName };
+  el.style.transition = "left .18s cubic-bezier(.22,1,.36,1),top .18s cubic-bezier(.22,1,.36,1),transform .18s cubic-bezier(.22,1,.36,1)";
+  el.style.left = k.homeX + "px";
+  el.style.top = k.homeY + "px";
+  el.style.transform = "translate(-50%,-50%)";
+  setTimeout(function(){
+    if (!el) return;
+    el.style.position = ""; el.style.left = ""; el.style.top = "";
+    el.style.transform = ""; el.style.transformOrigin = "";
+    el.style.transition = ""; el.style.animation = "none";
+  }, 200);
+  return { el: el, drop: null };
+}
 function onStart(e){
   var p = pointOf(e);
   var el = gestureTarget(e.target);
@@ -1644,15 +1735,7 @@ function onStart(e){
   if (!el) return;
   if (el.getAttribute("data-drag")) el.classList.add("pk-press"); else el.classList.add("pressed");
   if (el.getAttribute("data-drag")){
-    var r = el.getBoundingClientRect();
-    var a = appEl.getBoundingClientRect();
-    G.dragRect = { w: r.width, h: r.height, ox: r.left - a.left, oy: r.top - a.top };
-    G.drag = el;
-    el.classList.add("dragging");
-    el.style.transition = "none";
-    $$(".dz").forEach(function(z){ z.classList.add("on"); });
-    sfx("whoosh");
-    buzz(8);
+    pkDragStart(el, p);
   }
   var holdName = el.getAttribute("data-hold");
   if (holdName){
@@ -1674,22 +1757,9 @@ function onMove(e){
     G.moved = true; clearHold();
     if (!G.drag) G.el.classList.remove("pressed","pk-press");
   }
-  if (G.drag && G.dragRect){
+  if (G.drag && G.pk){
     if (e.cancelable) e.preventDefault();
-    var a = appEl.getBoundingClientRect();
-    var el = G.drag;
-    el.style.position = "absolute";
-    el.style.left = (G.dragRect.ox + dx) + "px";
-    el.style.top = (G.dragRect.oy + dy) + "px";
-    el.style.transform = "rotate(3deg) scale(1.05)";
-    el.style.pointerEvents = "none";
-    var under = document.elementFromPoint(p.clientX, p.clientY);
-    var zone = under && under.closest ? under.closest(".dz") : null;
-    if (zone !== G.dropZone){
-      if (G.dropZone) G.dropZone.classList.remove("hot");
-      G.dropZone = zone;
-      if (zone){ zone.classList.add("hot"); buzz(6); }
-    }
+    pkDragFollow(p);
   }
 }
 function onEnd(e){
@@ -1703,24 +1773,20 @@ function onEnd(e){
   var zone = G.dropZone;
   el.classList.remove("pressed","pk-press");
 
-  /* 拖拽投放 */
+  /* 拖拽投放：按红包中心判定投放区，未命中则回弹 */
   if (G.drag){
-    var dz = G.drag;
-    dz.classList.remove("dragging");
-    dz.style.pointerEvents = "";
-    $$(".dz").forEach(function(z){ z.classList.remove("on","hot"); });
-    G.dropZone = null; G.drag = null; G.dragRect = null;
-    var dropName = zone ? zone.getAttribute("data-drop") : null;
-    if (dropName){
-      el.classList.add("gone");
-      sfx("join"); buzz([12, 30, 12]);
-      fireAction("drop:" + dropName, el, e);
-    } else {
-      /* 回落 */
-      el.style.transition = "left .28s cubic-bezier(.22,1,.36,1),top .28s cubic-bezier(.22,1,.36,1),transform .28s";
-      el.style.left = ""; el.style.top = ""; el.style.transform = "";
-      setTimeout(function(){ el && (el.style.transition = ""); }, 320);
-      sfx("click");
+    pkDragFollow(p);
+    var res = pkDragFinish(true);
+    var pkEl = res && res.el;
+    if (pkEl){
+      if (res.drop){
+        pkEl.style.animation = "";
+        pkEl.classList.add("gone");
+        sfx("join"); buzz([12, 30, 12]);
+        fireAction("drop:" + res.drop, pkEl, e);
+      } else {
+        sfx("click");
+      }
     }
     G.el = null; G.consumed = true;
     return;
@@ -1759,12 +1825,7 @@ function bindGestures(){
   tgt.addEventListener("touchend", function(e){ onEnd(e); }, { passive: true });
   tgt.addEventListener("touchcancel", function(e){
     clearHold();
-    if (G.drag){
-      G.drag.classList.remove("dragging");
-      G.drag.style.left = ""; G.drag.style.top = ""; G.drag.style.transform = "";
-      G.drag = null; G.dragRect = null;
-      $$(".dz").forEach(function(z){ z.classList.remove("on","hot"); });
-    }
+    if (G.drag) pkDragFinish(false);
     if (G.el) G.el.classList.remove("pressed","pk-press");
     G.el = null;
   }, { passive: true });
