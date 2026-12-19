@@ -54,6 +54,7 @@ body{
   width:104px;height:27px;background:#000;border-radius:16px;z-index:70;pointer-events:none;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
 }
+/* ===================== 背景音乐开关 ===================== */
 .hud{
   flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px 9px;
   background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -332,12 +333,12 @@ body{
 
 /* 红包（可拖拽） */
 .packet{
-  position:absolute;left:50%;bottom:150px;transform:translateX(-50%);
+  position:absolute;left:50%;bottom:158px;transform:translateX(-50%);
   width:118px;height:150px;border-radius:14px;z-index:60;
   background:linear-gradient(160deg,#ff4d4f,#e01b24 62%,#b31217);
   box-shadow:0 18px 40px rgba(224,27,36,.5),inset 0 1px 0 rgba(255,255,255,.28);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  color:#ffe9c7;touch-action:none;cursor:grab;
+  color:#ffe9c7;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   animation:packetIn .5s cubic-bezier(.18,1.5,.4,1) both;
 }
 @keyframes packetIn{from{opacity:0;transform:translateX(-50%) scale(.4) rotate(-12deg)}to{opacity:1;transform:translateX(-50%) scale(1) rotate(0)}}
@@ -345,9 +346,15 @@ body{
 .packet .pk-amt{position:relative;font-size:23px;font-weight:800;margin-top:26px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;}
 .packet .pk-tx{position:relative;font-size:10.5px;opacity:.86;letter-spacing:.5px;}
 .packet .pk-hint{position:relative;font-size:9.5px;opacity:.7;margin-top:3px;}
-.packet.dragging{animation:none;transform:translate(-50%,0) scale(1.06) rotate(2deg);box-shadow:0 26px 50px rgba(0,0,0,.5);cursor:grabbing;}
+.packet.dragging{animation:none;transform:translateX(-50%);box-shadow:0 26px 50px rgba(0,0,0,.5);cursor:grabbing;filter:brightness(1.06);}
+.pk-press{filter:brightness(.92) saturate(1.04);}
 .packet.gone{animation:packetOut .45s ease forwards;}
 @keyframes packetOut{to{opacity:0;transform:translate(-50%,-40px) scale(.2) rotate(18deg)}}
+@media (max-height:620px){
+  .packet{bottom:158px;width:104px;height:134px;}
+  .packet .pk-amt{font-size:20px;}
+  .dz-claim{top:40px !important;height:62px;}
+}
 .dz{
   position:absolute;z-index:58;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   font-size:11.5px;transition:transform .18s,background .18s,border-color .18s,opacity .2s;opacity:0;pointer-events:none;
@@ -975,7 +982,7 @@ body{
 /* 系统权限弹窗 */
 .v4perm{width:100%;max-width:286px;background:rgba(250,250,252,.97);border-radius:16px;overflow:hidden;
   text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.5);animation:popIn .3s cubic-bezier(.2,1.3,.4,1) both;}
-.v4perm .pt{padding:19px 18px 14px;font-size:15px;font-weight:600;color:#111;line-height:1.45;}
+.v4perm .pt{padding:19px 18px 14px;font-size:15px;font-weight:600;color:#111;line-height:1.45;position:static;width:auto;height:auto;min-width:0;word-break:break-word;}
 .v4perm .pd{font-size:12px;color:#6b7280;line-height:1.65;margin-top:9px;padding:0 18px 15px;}
 .v4perm .prow{display:flex;border-top:.5px solid rgba(60,60,67,.18);}
 .v4perm .pbtn{flex:1;padding:13px;font-size:16px;color:#007aff;}
@@ -1203,7 +1210,7 @@ body{
 .v4perm .card{width:78%;max-width:290px;background:#f9f9f9;border-radius:16px;overflow:hidden;
   box-shadow:0 24px 60px rgba(0,0,0,.32);animation:permIn .22s ease;}
 @keyframes permIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-.v4perm .pt{text-align:center;padding:16px 16px 12px;}
+.v4perm .pt{text-align:center;padding:16px 16px 12px;position:static;width:auto;height:auto;min-width:0;word-break:break-word;}
 .v4perm .pt b{display:block;font-size:15px;color:#111;margin-bottom:6px;}
 .v4perm .pt span{font-size:12px;color:#3c3c43;line-height:1.6;display:block;}
 .v4perm .pr{display:flex;border-top:.5px solid rgba(60,60,67,.2);}
@@ -1215,15 +1222,26 @@ body{
 .sharebar .dot3{width:7px;height:7px;border-radius:50%;background:#fff;animation:dotPulse 1.2s infinite;}
 .sharebar .stp{margin-left:auto;background:rgba(255,255,255,.22);border-radius:7px;padding:3px 9px;font-size:11px;}
 .v4scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:59;}
-.v4pkhint{position:absolute;left:14px;right:14px;bottom:calc(206px + var(--safe));z-index:61;text-align:center;
-  font-size:11.5px;line-height:1.7;color:#fff;background:rgba(0,0,0,.42);border-radius:10px;padding:8px 10px;}
-.v4input{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(9px + var(--safe));
+.v4pkhint{position:absolute;left:14px;right:130px;top:auto;bottom:calc(96px + var(--safe));z-index:63;
+  text-align:center;font-size:11px;line-height:1.6;color:#fff;background:rgba(0,0,0,.42);border-radius:10px;
+  padding:6px 10px;max-height:54px;overflow:hidden;}
+.v4input{flex:none;display:flex;align-items:center;gap:10px;padding:9px 14px calc(10px + var(--safe));
   background:#f7f7f7;border-top:.5px solid var(--line);}
-.v4input .box{flex:1;height:36px;border-radius:7px;background:#fff;display:flex;align-items:center;padding:0 11px;
-  font-size:13.5px;color:#111;min-width:0;overflow:hidden;white-space:nowrap;}
+.v4input .box{flex:1;min-width:0;height:38px;border-radius:8px;background:#fff;display:flex;align-items:center;
+  padding:0 12px;font-size:13.5px;color:#111;overflow:hidden;white-space:nowrap;}
 .v4input .box .ph{color:#b6b6ba;}
-.v4input .snd{font-size:12.5px;font-weight:600;color:#fff;background:#07c160;padding:8px 12px;border-radius:8px;flex:none;}
+.v4input .snd{font-size:12.5px;font-weight:600;color:#fff;background:#07c160;padding:0 14px;height:34px;min-width:56px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;}
 .v4input .snd.dim{background:#c8e6d3;color:#fff;}
+
+/* ===== fix-layout-2：界面杂乱 / 遮挡修复（仅布局，不改配色·文案·判定·交互） ===== */
+/* 图3：系统权限弹窗出现时，通话对话区收窄到上半屏，底部引导行让位，保证弹窗不压文字 */
+.k6call:has(.k6perm) #k6klog{flex:none;max-height:158px;overflow-y:auto;}
+.k6call:has(.k6perm) [data-act="k6-kd-share"]{visibility:hidden;pointer-events:none;}
+.k6call:has(.k6perm) #k6klog + div{margin-top:auto!important;}
+.k6call:has(.k6perm) .row{margin-top:auto;}
+/* 图1/图3：弹窗标题与正文强制横向排列、可换行，禁止纵向断字 */
+.v4perm .pt b,.v4perm .pt span,.k6perm .pt,.k6perm .pd{white-space:normal;word-break:break-word;}
+
 
 /* 统一记录决策已完成，保证原生路径与判定同步 */
 (function(){
@@ -1451,6 +1469,7 @@ function $(sel, root){ return (root || stageEl).querySelector(sel); }
 function $$(sel, root){ return Array.prototype.slice.call((root || stageEl).querySelectorAll(sel)); }
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 
+
 /* ======================= 音效（Web Audio 合成） ======================= */
 var AC = null, audioReady = false;
 function ac(){
@@ -1512,7 +1531,8 @@ function sfx(kind){
       tone(220, .18, "sawtooth", .07, 0, 110); tone(160, .22, "square", .05, .12, 80);
       break;
     case "success":
-      tone(523, .12, "sine", .08); tone(659, .12, "sine", .07, .09); tone(784, .2, "sine", .08, .18);
+      /* 两音上行提示，约 0.6 秒，非旋律化 */
+      tone(587.33, .22, "sine", .085); tone(784, .3, "sine", .075, .26); tone(587.33, .16, "triangle", .028, .02);
       break;
     case "warn": tone(520, .1, "square", .05); tone(420, .14, "square", .05, .1); break;
     case "click": tone(1500, .025, "square", .022); break;
@@ -1521,7 +1541,10 @@ function sfx(kind){
     case "join": tone(740, .07, "sine", .06); tone(988, .1, "sine", .05, .06); break;
     case "shatter": noise(.3, .09); tone(300, .2, "sawtooth", .04, 0, 90); break;
     case "tick": tone(1320, .03, "square", .02); break;
-    case "fail": tone(196, .22, "sawtooth", .06, 0, 110); noise(.2, .04); break;
+    case "fail":
+      /* 约 1 秒低频下坠冲击 */
+      tone(180, .95, "sine", .1, 0, 42); tone(92, .8, "triangle", .06, 0, 28); noise(.45, .05);
+      break;
   }
 }
 function buzz(pattern){
@@ -1619,7 +1642,7 @@ function onStart(e){
   G.moved = false; G.consumed = false;
   unlockAudio();
   if (!el) return;
-  el.classList.add("pressed");
+  if (el.getAttribute("data-drag")) el.classList.add("pk-press"); else el.classList.add("pressed");
   if (el.getAttribute("data-drag")){
     var r = el.getBoundingClientRect();
     var a = appEl.getBoundingClientRect();
@@ -1636,7 +1659,7 @@ function onStart(e){
     G.holdTimer = setTimeout(function(){
       if (G.moved) return;
       G.consumed = true;
-      el.classList.remove("pressed");
+      el.classList.remove("pressed","pk-press");
       el.classList.add("holded");
       buzz(28); sfx("warn");
       fireAction(holdName, el, e);
@@ -1649,7 +1672,7 @@ function onMove(e){
   var dx = p.clientX - G.sx, dy = p.clientY - G.sy;
   if (!G.moved && Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD){
     G.moved = true; clearHold();
-    if (!G.drag) G.el.classList.remove("pressed");
+    if (!G.drag) G.el.classList.remove("pressed","pk-press");
   }
   if (G.drag && G.dragRect){
     if (e.cancelable) e.preventDefault();
@@ -1678,7 +1701,7 @@ function onEnd(e){
   var dx = p.clientX - G.sx, dy = p.clientY - G.sy;
   var moved = G.moved || Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD;
   var zone = G.dropZone;
-  el.classList.remove("pressed");
+  el.classList.remove("pressed","pk-press");
 
   /* 拖拽投放 */
   if (G.drag){
@@ -1742,7 +1765,7 @@ function bindGestures(){
       G.drag = null; G.dragRect = null;
       $$(".dz").forEach(function(z){ z.classList.remove("on","hot"); });
     }
-    if (G.el) G.el.classList.remove("pressed");
+    if (G.el) G.el.classList.remove("pressed","pk-press");
     G.el = null;
   }, { passive: true });
   /* 桌面/无触摸环境兜底 */
@@ -5166,7 +5189,7 @@ var K6CSS = '<style>' +
 '.k6btn{display:block;width:100%;text-align:center;background:#c1121f;color:#fff;border-radius:9px;padding:13px;font-size:14px;font-weight:600;margin-top:15px;border:none;}' +
 '.k6btn.gh{background:#fff;color:#374151;border:1px solid #e5e7eb;font-weight:500;}' +
 '.k6tip{font-size:10.5px;color:#9ca3af;line-height:1.65;margin-top:11px;}' +
-'.k6call{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,#1c1c1e,#2c2c2e 55%,#111);color:#fff;padding:64px 24px 30px;z-index:30;}' +
+'.k6call{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,#1c1c1e,#2c2c2e 55%,#111);color:#fff;padding:64px 24px calc(38px + var(--safe));z-index:30;}' +
 '.k6call .nm{font-size:22px;font-weight:300;letter-spacing:.5px;text-align:center;}' +
 '.k6call .no{font-size:13px;color:rgba(255,255,255,.62);margin-top:9px;}' +
 '.k6call .st{font-size:12px;color:rgba(255,255,255,.5);margin-top:12px;letter-spacing:.4px;}' +
@@ -5188,10 +5211,13 @@ var K6CSS = '<style>' +
 '.k6key span{font-size:8px;letter-spacing:1.5px;color:#8e8e93;margin-top:-1px;}' +
 '.k6dial .bot{flex:none;display:flex;gap:16px;align-items:center;justify-content:center;padding-top:4px;}' +
 '.k6dial .call{position:relative;inset:auto;width:58px;height:58px;border-radius:50%;background:#34c759;color:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;}' +
+'.k6dial .dial-del{flex:none;width:46px;height:46px;border-radius:50%;background:rgba(120,120,128,.16);color:#3a3a3c;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;}' +
+'.k6dial .dial-del.pressed{background:rgba(120,120,128,.30);}' +
+'.k6dial .dial-del-spacer{flex:none;width:46px;height:1px;}' +
 '.k6dial .hint{flex:none;text-align:center;font-size:10.5px;color:#8e8e93;padding:8px 0 0;line-height:1.6;}' +
-'.k6perm{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:70;}' +
+'.k6perm{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(152px + var(--safe));z-index:70;}' +
 '.k6perm .card{width:288px;background:rgba(250,250,252,.98);border-radius:16px;overflow:hidden;}' +
-'.k6perm .pt{padding:19px 18px 12px;font-size:15px;font-weight:600;color:#111;line-height:1.45;text-align:center;}' +
+'.k6perm .pt{padding:19px 18px 12px;font-size:15px;font-weight:600;color:#111;line-height:1.45;text-align:center;position:static;width:auto;height:auto;min-width:0;word-break:break-word;;}' +
 '.k6perm .pd{font-size:12px;color:#6b7280;line-height:1.65;padding:0 18px 15px;text-align:center;}' +
 '.k6perm .prow{display:flex;border-top:.5px solid rgba(60,60,67,.18);}' +
 '.k6perm .pbtn{flex:1;padding:13px;font-size:15px;color:#007aff;text-align:center;}' +
@@ -5947,10 +5973,10 @@ function k6KdShare(){
   var d = document.createElement('div');
   d.className = 'k6perm';
   d.innerHTML = '<style>' +
-    '.k6perm{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;' +
-    'justify-content:center;z-index:70}' +
+    '.k6perm{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;' +
+    'justify-content:center;padding-bottom:calc(152px + var(--safe));z-index:70}' +
     '.k6perm .card{width:288px;background:rgba(250,250,252,.98);border-radius:16px;overflow:hidden}' +
-    '.k6perm .pt{padding:19px 18px 12px;font-size:15px;font-weight:600;color:#111;line-height:1.45;text-align:center}' +
+    '.k6perm .pt{padding:19px 18px 12px;font-size:15px;font-weight:600;color:#111;line-height:1.45;text-align:center;position:static;width:auto;height:auto;min-width:0;word-break:break-word;}' +
     '.k6perm .pd{font-size:12px;color:#6b7280;line-height:1.65;padding:0 18px 15px;text-align:center}' +
     '.k6perm .prow{display:flex;border-top:.5px solid rgba(60,60,67,.18)}' +
     '.k6perm .pbtn{flex:1;padding:13px;font-size:15px;color:#007aff;text-align:center}' +
@@ -5990,6 +6016,7 @@ function k6KdHang(){ k6Dial('kd'); }
 /* ================= 拨号盘（96110 / 110 / 银行止付） ================= */
 var K6DIAL = { mode: 'cop', num: '' };
 function k6Dial(mode){
+  if (typeof k6DialDelStop === 'function') k6DialDelStop();
   K6DIAL.mode = mode || 'cop'; K6DIAL.num = '';
   kbClose(); setSysbar("light");
   S.phase = (K6DIAL.mode === 'kd') ? 'kdperm' : 'copcall';
@@ -6004,7 +6031,9 @@ function k6Dial(mode){
       '<div class="num" id="k6dn">&nbsp;</div>' +
       '<div class="grid">' + grid + '</div>' +
       '<div class="bot">' +
+        '<div class="dial-del-spacer" aria-hidden="true"></div>' +
         '<div class="call pressable" data-act="k6-dk-go" style="font-size:22px">✆</div>' +
+        '<div class="dial-del pressable" data-act="k6-dk-del" data-hold="k6-dk-delhold" aria-label="删除">⌫</div>' +
       '</div>' +
       '<div class="hint">挂断不等于安全：自己拨出去的号码才可信。<br>96110 是反诈专线，110 是报警电话。</div>' +
     '</div>'
@@ -6017,6 +6046,30 @@ function k6DialPush(k){
   var el = q1('#k6dn');
   if (el) el.textContent = K6DIAL.num;
 }
+/* 拨号盘删除键：单击删一位，长按连续删除（不触发拨号、不跳转） */
+var K6DELTIMER = null;
+function k6DialDelStop(){
+  if (K6DELTIMER){ clearInterval(K6DELTIMER); K6DELTIMER = null; }
+}
+function k6DialBack(){
+  if (!K6DIAL.num) return;
+  K6DIAL.num = K6DIAL.num.slice(0, -1);
+  var el = q1('#k6dn');
+  if (!el) return;
+  if (K6DIAL.num) { el.textContent = K6DIAL.num; }
+  else { el.innerHTML = '&nbsp;'; }
+}
+function k6DialBackHold(){
+  k6DialDelStop();
+  k6DialBack();
+  K6DELTIMER = setInterval(function(){
+    if (!K6DIAL.num){ k6DialDelStop(); return; }
+    k6DialBack();
+  }, 110);
+}
+['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function(t){
+  document.addEventListener(t, k6DialDelStop, true);
+});
 function k6DialGo(){
   var n = K6DIAL.num;
   if (!n){ toast("请输入号码", { kind: "info" }); return; }
@@ -6163,6 +6216,8 @@ var K6ACT = {
   'k6-kd-hang': function(){ k6KdHang(); },
   /* 拨号盘 */
   'k6-dk-go': function(){ k6DialGo(); },
+  'k6-dk-del': function(){ k6DialBack(); },
+  'k6-dk-delhold': function(){ k6DialBackHold(); },
   'k6-dk-bank': function(){ k6DialBank(); },
   'k6-dk-later': function(){ k6DialLater(); },
   'k6-dk-end': function(){ k6DialEnd(); },
@@ -6678,7 +6733,7 @@ try { window.__v5 = { sync: v5Sync, cur: v5Cur, fail: v5Fail, state: V5, goals: 
 .ugc-res .rh.no{color:#ff3b30;}
 .ugc-res .rb{font-size:12.5px;line-height:1.7;color:#3c3c43;margin-top:9px;}
 .ugc-res .rp{font-size:11.5px;color:#0aa14e;font-weight:700;margin-top:9px;}
-.ugc-mask{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;
+.ugc-mask{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;
   padding:22px;z-index:5;}
 .ugc-modal{width:100%;background:#fff;border-radius:18px;padding:18px;max-height:80%;overflow-y:auto;}
 .ugc-modal h3{margin:0 0 6px;font-size:16px;}
